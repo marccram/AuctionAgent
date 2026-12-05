@@ -103,6 +103,7 @@ local function printHelp()
     AA.Print("  /aa mark auction|vendor|clear [item]  mark an item (or alt+click it in your bags to cycle)")
     AA.Print("  /aa marks [clear]  list or clear all marks")
     AA.Print("  /aa unignore [id|all]  list or clear ignored items")
+    AA.Print("  /aa check        after a game patch: test everything the addon needs and show a report to copy")
     AA.Print("  /aa debug        run the API probe (see /aa debug help)")
 end
 
@@ -194,6 +195,8 @@ SlashCmdList["AUCTIONAGENT"] = function(msg)
     cmd = cmd:lower()
     if cmd == "debug" then
         AA.Debug.Command(rest)
+    elseif cmd == "check" then
+        AA.Check.Run()
     elseif cmd == "scan" then
         local what = rest:lower()
         if what == "bags" then AA.Scanner.StartBags()

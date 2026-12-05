@@ -60,6 +60,7 @@ Open the Auction House's Sell tab and the Sell Panel docks beside it, listing ev
 | `/aa unignore [id\|all]` | List or clear ignored items |
 | `/aa status` | Scanner state and data age |
 | `/aa welcome` | Show the Quick Start window again |
+| `/aa check` | After a game patch: test everything the addon needs and show a report to copy (run it at the AH with your bags open) |
 | `/aa debug` | API probe (see `/aa debug help`), useful for bug reports |
 
 ## Working with other addons

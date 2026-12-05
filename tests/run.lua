@@ -18,6 +18,7 @@ load("AuctionAgent/Sell.lua")
 load("AuctionAgent/Alerts.lua")
 load("AuctionAgent/Onboarding.lua")
 load("AuctionAgent/UI_ScanBar.lua")
+load("AuctionAgent/Check.lua")
 
 local passed, failed = 0, 0
 function test(name, fn)
@@ -52,6 +53,7 @@ dofile("tests/test_alerts.lua")
 dofile("tests/test_options.lua")
 dofile("tests/test_onboarding.lua")
 dofile("tests/test_scanner.lua")
+dofile("tests/test_check.lua")
 
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

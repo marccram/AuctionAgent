@@ -1,5 +1,14 @@
 # Manual test checklist
 
+## After a game patch
+
+1. Log in, open the Auction House **and** your bags, with a few tradable items in them (a stack of a trade good and a piece of gear is ideal).
+2. Type `/aa check`. A window opens with the report, already marked FAIL / WARN / ok and compared with your last run.
+3. Click the text, Ctrl+A, Ctrl+C, and paste it to Claude to review and fix.
+4. Optional, for scan coverage: run `/aa scan` once and then `/aa check` again so the scan-result check runs too.
+
+The report is also saved as `checkReport` in `WTF/Account/<acct>/SavedVariables/AuctionAgent.lua` after `/reload`. The rest of this list covers what `/aa check` cannot: clicks, posting and selling.
+
 Pure logic is covered by `luajit tests/run.lua`. Everything below needs the game. Turn on error display first: `/console scriptErrors 1` (or use BugSack).
 
 ## 1. Load

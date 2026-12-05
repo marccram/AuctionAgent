@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`/aa check`** for patch day: one command that tests everything the addon relies on in the live client (APIs, events, bag data, vendor prices, tooltips, bag and merchant frames, the Auction House frame, deposits against the formula, and the shape of scan results). It compares the results with the previous run and opens one report to copy. Run it with the Auction House and your bags open.
+
 ## 1.0.2
 
 - **Deposit formula updated to the live client** (measured after the November 2026 hotfix): 5 / 20 / 60 percent of vendor value for 2 / 8 / 24 hours, rounded down, **minimum 1c** per listing (was 1s). Cheap items are no longer written off as "vendor it" because of a deposit that no longer exists.

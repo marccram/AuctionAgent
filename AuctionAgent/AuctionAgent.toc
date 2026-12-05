@@ -24,4 +24,5 @@ Alerts.lua
 UI_Settings.lua
 Onboarding.lua
 Debug.lua
+Check.lua
 Core.lua

@@ -369,7 +369,8 @@ end
 -- Output window
 ---------------------------------------------------------------------------
 
-local function showWindow()
+-- Show `text` in the copyable window, with `title` in its title bar.
+function D.ShowText(text, title)
     local ok, err = pcall(function()
         if not D.frame then
             local f = CreateFrame("Frame", "AuctionAgentDebugFrame", UIParent, "BasicFrameTemplateWithInset")
@@ -381,7 +382,6 @@ local function showWindow()
             f:RegisterForDrag("LeftButton")
             f:SetScript("OnDragStart", f.StartMoving)
             f:SetScript("OnDragStop", f.StopMovingOrSizing)
-            if f.TitleText then f.TitleText:SetText("AuctionAgent debug  (click text, Ctrl+A, Ctrl+C)") end
             local sf = CreateFrame("ScrollFrame", nil, f, "InputScrollFrameTemplate")
             sf:SetPoint("TOPLEFT", 12, -32)
             sf:SetPoint("BOTTOMRIGHT", -12, 12)
@@ -394,12 +394,17 @@ local function showWindow()
             table.insert(UISpecialFrames, "AuctionAgentDebugFrame")
             D.frame = f
         end
-        D.frame.edit:SetText(table.concat(lines, "\n"))
+        if D.frame.TitleText then D.frame.TitleText:SetText(title or "AuctionAgent debug  (click text, Ctrl+A, Ctrl+C)") end
+        D.frame.edit:SetText(text)
         D.frame:Show()
     end)
     if not ok then
-        AA.Print("Could not open debug window (" .. tostring(err) .. "). Log is saved in AuctionAgentDB.debugLog after /reload.")
+        AA.Print("Could not open the window (" .. tostring(err) .. "). The text is saved in AuctionAgentDB after /reload.")
     end
+end
+
+local function showWindow()
+    D.ShowText(table.concat(lines, "\n"))
 end
 
 ---------------------------------------------------------------------------
