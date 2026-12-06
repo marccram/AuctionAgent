@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.3
 
 - **`/aa check`** for patch day: one command that tests everything the addon relies on in the live client (APIs, events, bag data, vendor prices, tooltips, bag and merchant frames, the Auction House frame, deposits against the formula, and the shape of scan results). It compares the results with the previous run and opens one report to copy. Run it with the Auction House and your bags open.
 
