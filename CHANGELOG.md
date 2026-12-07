@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- First release on **CurseForge**. No changes in game.
+- The install instructions now give the WoW Forever addons folder: `World of Warcraft\_forever_\Interface\AddOns`.
+
 ## 1.0.3
 
 - **`/aa check`** for patch day: one command that tests everything the addon relies on in the live client (APIs, events, bag data, vendor prices, tooltips, bag and merchant frames, the Auction House frame, deposits against the formula, and the shape of scan results). It compares the results with the previous run and opens one report to copy. Run it with the Auction House and your bags open.
