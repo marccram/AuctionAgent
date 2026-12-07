@@ -7,6 +7,7 @@
 ## SavedVariablesPerCharacter: AuctionAgentCharDB
 ## OptionalDeps: Auctionator, VendorPricePlus
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
+## X-Curse-Project-ID: 1858700
 
 Locales\enUS.lua
 Compat.lua

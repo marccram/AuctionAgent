@@ -81,7 +81,20 @@ Upload under the project's Images tab:
 - `screenshots/aa-sell.jpg`: The Sell Panel beside the Auction House
 - `screenshots/aa-welcome.jpg`: The Quick Start window shown on first login
 
-## Uploading a file
+## Releasing (automatic)
+
+Project ID 1858700 is in the TOC (`## X-Curse-Project-ID`). Pushing a version tag runs
+`.github/workflows/release.yml`: the tests, then the BigWigs packager, which builds
+`AuctionAgent-<tag>-forever.zip` (layout set by `.pkgmeta`), uploads it to CurseForge as a
+Forever file with `CHANGELOG.md` as the changelog, and attaches it to a GitHub release.
+
+1. Bump `## Version:` in the TOC and add a section to `CHANGELOG.md`; commit.
+2. `git tag v1.0.4` and `git push origin main v1.0.4`.
+
+The `CF_API_KEY` repository secret must hold a CurseForge API token
+(https://authors.curseforge.com/account/api-tokens). Without it the CurseForge upload is skipped.
+
+## Uploading a file (by hand)
 
 1. Run `python tools/package.py` and upload `dist/AuctionAgent-<version>-forever.zip`.
 2. Display name: `AuctionAgent <version>`. Release type: Release.
