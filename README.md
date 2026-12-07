@@ -18,7 +18,7 @@ It prices your bag items from the Auction House, shows the answer in item toolti
 ## Install
 
 1. Download `AuctionAgent-<version>-forever.zip` from the [latest release](../../releases/latest).
-2. Extract it so the `AuctionAgent` folder sits in your addons folder, for example `World of Warcraft\_retail_\Interface\AddOns\AuctionAgent` (adjust `_retail_` to match your WoW Forever install).
+2. Extract it so the `AuctionAgent` folder sits in the WoW Forever addons folder: `World of Warcraft\_forever_\Interface\AddOns\AuctionAgent`.
 3. Start the game. On first login a Quick Start window explains the basics.
 
 Requires the WoW Forever client (`## Interface: 16001`). Auctionator and VendorPricePlus are optional and supported.
@@ -86,7 +86,7 @@ luajit tests/run.lua
 To work on the addon in game, link the `AuctionAgent` folder into your addons folder so `/reload` picks up edits:
 
 ```powershell
-New-Item -ItemType Junction -Path "<WoW>\_retail_\Interface\AddOns\AuctionAgent" -Target "<this repo>\AuctionAgent"
+New-Item -ItemType Junction -Path "<WoW>\_forever_\Interface\AddOns\AuctionAgent" -Target "<this repo>\AuctionAgent"
 ```
 
 Build the release zip (`dist/AuctionAgent-<version>-forever.zip`) with:

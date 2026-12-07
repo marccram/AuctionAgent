@@ -1,0 +1,89 @@
+# CurseForge listing
+
+Everything to paste into the CurseForge project form. Create the project at
+https://authors.curseforge.com (Create Project > World of Warcraft > Addon).
+
+## Project form
+
+| Field | Value |
+|---|---|
+| Name | AuctionAgent |
+| Summary | Should you auction it or vendor it? AH value and net profit in tooltips, a Sell Panel beside the AH, and one-click selling of marked items. |
+| Primary category | Auction & Economy |
+| Other categories | Bags & Inventory, Tooltip |
+| License | MIT License |
+| Source | GitHub: https://github.com/marccram/AuctionAgent |
+| Issues | https://github.com/marccram/AuctionAgent/issues |
+| Avatar | `screenshots/curseforge-avatar.png` (400 x 400) |
+
+## Description (Markdown)
+
+Set the description editor to Markdown, then paste everything between the lines.
+
+---
+
+**AuctionAgent answers one question quickly: should I auction this, or vendor it?**
+
+It prices your bag items from the Auction House, shows the answer in item tooltips, lists everything sellable in a panel beside the AH, and lets you mark items while you quest so a vendor visit or an AH visit takes one click.
+
+Made for the **WoW Forever** client.
+
+## Features
+
+- **Tooltips** with AH value, margin, and a *Worth auctioning* or *Vendor it* hint
+- **Sell Panel** docked beside the Auction House: vendor price, market price, suggested price, profit, margin and data age for every sellable item, with one-click posting
+- **Real profit**: accounts for the 5% AH cut and the listing deposit (the exact deposit the server reports), so cheap items that would lose money on the AH are not recommended
+- **Marks**: Alt + left-click a bag item to mark it for the AH (gold) or the vendor (green), then sell or post everything marked in one click
+- **Quiet alerts** while questing: a minimap button and a thin gold bag border when a looted item is worth auctioning. Never in combat, no popups
+- **Safe posting**: refuses to post on stale prices or below what a vendor would pay
+- Works alongside **Auctionator** (no duplicate price lines) and **VendorPricePlus**
+- Taint-conscious: hooks only, no Blizzard functions replaced
+
+## Quick start
+
+1. **Get pricing.** Open the Auction House. The first time, AuctionAgent offers a full scan; keep the AH open until the progress bar turns green. After that, your bag items are re-priced each time the AH opens.
+2. **Mark your items.** Alt + left-click an item in your bags: `AH` means auction it, `V` means vendor it, a third click clears it.
+3. **Sell.** At a vendor, press **Sell marked** below the merchant window. At the AH, open the Sell tab and use **Post all marked** or **Post all high-margin**.
+4. **Tune it.** Type `/aa` to open the options.
+
+## How the numbers work
+
+- **Market value** is the median of the cheapest listings, so one absurd listing does not move it.
+- **Profit** = market value after the 5% AH cut, minus vendor price, minus deposit. **Margin** = profit / vendor price.
+- An item is **worth auctioning** when margin is at least 50% *and* profit is at least 10 silver (both adjustable).
+- **Suggested price** never goes below the price that still beats vendoring by 5% after the cut and the deposit.
+
+## Commands
+
+- `/aa` options
+- `/aa scan [bags|cached]` scan the AH (full by default)
+- `/aa list` sellable bag items with value and profit
+- `/aa price <item>` AH data for an item
+- `/aa mark auction|vendor|clear [item]`, `/aa marks [clear]`
+- `/aa panel` show or hide the Sell Panel
+- `/aa check` after a game patch: tests everything the addon relies on and gives you a report to paste into a bug report
+
+## Known limitations
+
+- Blizzard requires a click per auction post, so **Post all** posts one item per click (**Post next**).
+- Scans only run while the AH window is open, and the server limits how often a full scan can run.
+- Gear is priced by base item ID; scan data carries no item level.
+- No cancel/relist, sniping or external price sources.
+
+Bugs and ideas: [GitHub issues](https://github.com/marccram/AuctionAgent/issues). Please include the output of `/aa check`.
+
+---
+
+## Screenshots
+
+Upload under the project's Images tab:
+
+- `screenshots/aa-sell.jpg`: The Sell Panel beside the Auction House
+- `screenshots/aa-welcome.jpg`: The Quick Start window shown on first login
+
+## Uploading a file
+
+1. Run `python tools/package.py` and upload `dist/AuctionAgent-<version>-forever.zip`.
+2. Display name: `AuctionAgent <version>`. Release type: Release.
+3. Game version: the **Forever** version (interface 16001). Do not tick Retail or Classic.
+4. Changelog: paste that version's section of `CHANGELOG.md` (Markdown).
