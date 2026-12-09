@@ -31,7 +31,7 @@ Requires the WoW Forever client (`## Interface: 16001`). Auctionator and VendorP
 1. **Get pricing.** Open the Auction House. The first time, AuctionAgent offers a full scan of the whole auction house, which gives every item a price in its tooltip while you quest. After that, the items in your bags are re-priced each time the AH opens. **Keep the Auction House open while a scan runs**: a progress bar above the window shows how far along it is (it can also sit over the middle or below; see the options), and turns green with "you can close the Auction House" when it is done. Closing the window early cancels the scan.
 2. **Mark your items.** Alt + left-click an item in your bags to cycle its mark: `AH` (gold) means auction it, `V` (green) means vendor it, a third click clears it. Soulbound items can only be marked `V`. Turn on the auto-mark rules in the options (Marks) to have greys marked `V` and newly looted items worth auctioning marked `AH` for you (tools such as fishing poles are never marked); auto marks show an asterisk (`V*`, `AH*`), and once you click an item its mark is yours and the rules leave it alone.
 3. **Sell.** At a vendor, press **Sell marked** (the button just below the merchant window). At the AH, open the Sell tab and use the Sell Panel's **Post all marked** or **Post all high-margin** buttons (both ask for confirmation first).
-4. **Tune it.** Type `/aa` to open the options.
+4. **Tune it.** Type `/aa`, or Ctrl-click the minimap button, to open the options.
 
 ## The Sell Panel
 
@@ -76,7 +76,7 @@ If **Auctionator** already shows a price for an item, AuctionAgent adds only its
 - Auction House posting needs a click per post, so **Post all** posts the first item and then **Post next** advances the queue. An experimental "post a whole queue from one click" option exists; Blizzard may block it.
 - A scan only runs while the Auction House window is open (closing it cancels the scan). A full scan downloads the whole auction house and the server limits how often it can run. If a scan reports a timeout, try again later or use `/aa scan cached`.
 - Gear is priced by base item ID, since bulk scan data carries no item level or bonuses.
-- Disenchant estimates use the Classic Era disenchant table (by quality and item level) and average results. WoW Forever's new items and any changed yields are not known yet; use `/aa de` to see what the addon assumed for an item. By default estimates only show on a character that knows Disenchant.
+- Disenchant estimates use the Classic Era disenchant table (by quality and item level) and average results. Green items checked in game on WoW Forever matched the table; blues, purples and Forever's new items are not confirmed yet; use `/aa de` to see what the addon assumed for an item. By default estimates only show on a character that knows Disenchant.
 - Soulbound items cannot be auctioned, so they are only ever marked for the vendor.
 - No cancel/relist management, no auto-buying or sniping, no external price sources.
 
