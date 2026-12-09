@@ -45,9 +45,9 @@ Made for the **WoW Forever** client.
 ## Quick start
 
 1. **Get pricing.** Open the Auction House. The first time, AuctionAgent offers a full scan; keep the AH open until the progress bar turns green. After that, your bag items are re-priced each time the AH opens.
-2. **Mark your items.** Alt + left-click an item in your bags: `AH` means auction it, `V` means vendor it, a third click clears it.
+2. **Mark your items.** Alt + left-click an item in your bags: `AH` means auction it, `V` means vendor it, a third click clears it. Or turn on the auto-mark rules in the options to have greys and newly looted items worth auctioning marked for you (shown as `V*` and `AH*`); tools such as fishing poles are never marked.
 3. **Sell.** At a vendor, press **Sell marked** below the merchant window. At the AH, open the Sell tab and use **Post all marked** or **Post all high-margin**.
-4. **Tune it.** Type `/aa` to open the options.
+4. **Tune it.** Type `/aa`, or Ctrl-click the minimap button, to open the options.
 
 ## How the numbers work
 
@@ -55,13 +55,15 @@ Made for the **WoW Forever** client.
 - **Profit** = market value after the 5% AH cut, minus vendor price, minus deposit. **Margin** = profit / vendor price.
 - An item is **worth auctioning** when margin is at least 50% *and* profit is at least 10 silver (both adjustable).
 - **Suggested price** never goes below the price that still beats vendoring by 5% after the cut and the deposit.
+- **Disenchant value** is the expected materials for the item's quality and item level, priced at the AH after the 5% cut. *Disenchant it* shows when that beats both auctioning and vendoring by the minimum profit. By default only characters that know Disenchant see it.
+- **Trend arrows** compare the latest price with a time-weighted 7-day average kept for each item. They appear once an item has 3 readings over at least a day, and only for moves of 5% or more.
 
 ## Commands
 
 - `/aa` options
 - `/aa scan [bags|cached]` scan the AH (full by default)
 - `/aa list` sellable bag items with value and profit
-- `/aa price <item>` AH data for an item
+- `/aa price <item>` AH data for an item, including its 7-day average
 - `/aa de [item]` estimated disenchant results and value
 - `/aa mark auction|vendor|clear [item]`, `/aa marks [clear]`
 - `/aa panel` show or hide the Sell Panel
@@ -72,6 +74,8 @@ Made for the **WoW Forever** client.
 - Blizzard requires a click per auction post, so **Post all** posts one item per click (**Post next**).
 - Scans only run while the AH window is open, and the server limits how often a full scan can run.
 - Gear is priced by base item ID; scan data carries no item level.
+- Disenchant estimates use the Classic disenchant table. Greens have been checked on WoW Forever; blues, purples and Forever's new items are not confirmed yet. `/aa de` shows what the addon assumed.
+- Trend arrows need a few days of scans before they appear.
 - No cancel/relist, sniping or external price sources.
 
 Bugs and ideas: [GitHub issues](https://github.com/marccram/AuctionAgent/issues). Please include the output of `/aa check`.
