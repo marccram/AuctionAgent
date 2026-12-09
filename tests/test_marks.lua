@@ -221,3 +221,49 @@ test("auto-mark: rule inputs merge stacks and skip pricing bound items", functio
     eq(items[1].count, 5); eq(items[1].vendor, 10); eq(items[1].rec, "auction"); eq(asked[1], 5)
     eq(items[2].bound, true); eq(items[2].rec, nil); eq(asked[5], nil)
 end)
+
+test("auto-mark: tools are never marked, and an old auto mark on one is removed", function()
+    local db = {}
+    local pole = { itemID = 6256, quality = 1, vendor = 4, rec = "auction" }
+    M.ApplyRules(db, { pole }, ON)
+    eq(M.Get(db, 6256), "auction")                               -- what the first version did
+    pole.tool = true
+    eq(M.ApplyRules(db, { pole }, ON), 1)
+    eq(M.Get(db, 6256), nil); eq(M.Source(db, 6256), nil)
+    eq(M.AutoKind(grey(1, 50, { tool = true }), ON), nil)
+end)
+
+test("auto-mark: tool detection", function()
+    eq(M.IsTool(2901), true)                  -- Mining Pick by ID
+    eq(M.IsTool(6256, 2, 20), true)           -- any fishing pole
+    eq(M.IsTool(999, 19, 0), true)            -- profession equipment
+    eq(M.IsTool(999, 2, 7), false)            -- a sword
+    eq(M.IsTool(999, nil, nil), false)
+end)
+
+test("auto-mark: only items gained this session get a new Auction mark", function()
+    local db = {}
+    local carried = { itemID = 10, quality = 2, vendor = 9, rec = "auction" }
+    local looted = { itemID = 11, quality = 2, vendor = 9, rec = "auction" }
+    eq(M.ApplyRules(db, { carried, looted }, ON, nil, { [11] = true }), 1)
+    eq(M.Get(db, 10), nil); eq(M.Get(db, 11), "auction")
+end)
+
+test("auto-mark: greys already in the bags still get the junk mark", function()
+    local db = {}
+    eq(M.ApplyRules(db, { grey(1, 50) }, ON, nil, {}), 1)
+    eq(M.Get(db, 1), "vendor")
+end)
+
+test("auto-mark: existing auto marks are re-checked even when not new", function()
+    local db = {}
+    M.ApplyRules(db, { { itemID = 11, quality = 2, vendor = 9, rec = "auction" } }, ON, nil, { [11] = true })
+    eq(M.ApplyRules(db, { { itemID = 11, quality = 2, vendor = 9, rec = nil } }, ON, nil, {}), 1)
+    eq(M.Get(db, 11), nil)
+end)
+
+test("auto-mark: rule inputs carry the tool flag", function()
+    local items = M.RuleInputs({ { itemID = 6256, quality = 1, count = 1 }, { itemID = 5, quality = 2, count = 1 } },
+        function() return 4 end, nil, function(id) return id == 6256 end)
+    eq(items[1].tool, true); eq(items[2].tool, nil)
+end)
