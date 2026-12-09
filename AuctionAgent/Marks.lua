@@ -450,7 +450,12 @@ function M.RunRules()
     local items = M.RuleInputs(AA.Bags.Enumerate(),
         function(id, link) return AA.Bags.VendorPrice(id, link) end,
         function(id, vendor, count)
-            return P.Evaluate(P.Get(db, rk, id), vendor, count, now, s).rec
+            local eval = P.Evaluate(P.Get(db, rk, id), vendor, count, now, s)
+            -- Worth more disenchanted: neither an AH nor a junk mark (RuleInputs only asks for
+            -- items that are not soulbound).
+            local de = AA.Disenchant and AA.Disenchant.ForItem(id, eval, false)
+            if de and de.beats then return "disenchant" end
+            return eval.rec
         end)
     local changed = M.ApplyRules(db, items, s, db.ignore)
     if changed > 0 then AA.Fire("MARKS_CHANGED") end

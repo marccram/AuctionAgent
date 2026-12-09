@@ -77,3 +77,31 @@ test("tooltip: trend is appended to the AH value line, or its own line in compac
     lines = T.BuildLines(eval({ market = 1300, t = 1000 }, 100, 1), "full")
     assert(not lines[1][2]:find("avg"), lines[1][2])
 end)
+
+test("tooltip: disenchant wins over the recommendation", function()
+    local de = { value = 90000, beats = true }
+    local lines = T.BuildLines(eval({ market = 50000, t = 1000 }, 10000, 1), "full", false, de)
+    eq(lines[#lines][1], "Disenchant it")
+    assert(lines[#lines][2]:find("est."), lines[#lines][2])
+    for _, l in ipairs(lines) do assert(not l[1]:find("Worth auctioning"), l[1]) end
+end)
+
+test("tooltip: disenchant value shown in full mode when it does not win", function()
+    local de = { value = 900, beats = false }
+    local lines = T.BuildLines(eval({ market = 50000, t = 1000 }, 10000, 1), "full", false, de)
+    eq(lines[3][1], "Disenchant value (est.)")
+    assert(lines[4][1]:find("Worth auctioning"))
+    lines = T.BuildLines(eval({ market = 50000, t = 1000 }, 10000, 1), "compact", false, de)
+    eq(#lines, 1)
+    assert(lines[1][1]:find("Worth auctioning"))
+end)
+
+test("tooltip: soulbound and no-data items still get a disenchant verdict", function()
+    local de = { value = 90000, beats = true }
+    local lines = T.BuildLines(eval({ market = 50000, t = 1000 }, 10000, 1), "full", true, de)
+    eq(lines[#lines][1], "Disenchant it")
+    lines = T.BuildLines(eval(nil, 10000), "compact", true, de)
+    eq(#lines, 1); eq(lines[1][1], "Disenchant it")
+    lines = T.BuildLines(eval(nil, 10000), "full", true, { value = 5, beats = false })
+    eq(lines[2][1], "Disenchant value (est.)")
+end)

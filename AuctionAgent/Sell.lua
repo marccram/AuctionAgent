@@ -101,6 +101,9 @@ function S.Rows()
         local row = S.BuildRow(g, P.Get(db, rk, g.itemID), now, s, commodity, S.ExactDeposit(g, commodity, s))
         row.mark = AA.Marks and AA.Marks.Get(db, g.itemID) or nil
         row.markAuto = row.mark and AA.Marks.IsAuto(db, g.itemID) or nil
+        if AA.Disenchant then
+            row.de = AA.Disenchant.ForItem(g.link or g.itemID, row.eval or { vendor = g.vendor }, false)
+        end
         rows[#rows + 1] = row
     end
     return rows
@@ -175,11 +178,13 @@ function S.MarkedRows(rows)
     return out, skipped
 end
 
--- Rows eligible for "Post all high-margin": flagged high, fresh, and not priced at the floor.
+-- Rows eligible for "Post all high-margin": flagged high, fresh, not priced at the floor, and
+-- not worth more disenchanted.
 function S.HighMarginRows(rows)
     local out = {}
     for _, r in ipairs(rows) do
-        if r.eval and r.eval.high and r.note ~= "floor" and not r.tooOld then out[#out + 1] = r end
+        if r.eval and r.eval.high and r.note ~= "floor" and not r.tooOld
+            and not (r.de and r.de.beats) then out[#out + 1] = r end
     end
     return out
 end

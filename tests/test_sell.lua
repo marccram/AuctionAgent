@@ -159,3 +159,12 @@ test("post guards: refuse old prices and money-losing posts; marked skips them",
     eq(#chosen, 1); eq(chosen[1].name, "Fresh"); eq(skipped, 2)
     eq(#S.HighMarginRows({ old }), 0)
 end)
+
+test("sell: post all high-margin skips items worth more disenchanted", function()
+    local a = S.BuildRow(group(41, "Keep", 1, 100), entry(50000), NOW, nil, false)
+    local b = S.BuildRow(group(42, "Shard me", 1, 100), entry(50000), NOW, nil, false)
+    assert(a.eval.high and b.eval.high)
+    b.de = { value = 200000, beats = true }
+    local rows = S.HighMarginRows({ a, b })
+    eq(#rows, 1); eq(rows[1].name, "Keep")
+end)

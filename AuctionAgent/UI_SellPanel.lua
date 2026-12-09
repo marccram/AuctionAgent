@@ -161,6 +161,9 @@ local function fillRow(r, row)
         c.age:SetText(row.age or ""); setColor(c.age, DIM)
         r.post:Disable()
     end
+    if row.de and row.de.beats then   -- disenchanting beats posting and vendoring
+        c.profit:SetText("|cffbf8cffDE|r " .. money(row.de.value)); setColor(c.profit, WHITE)
+    end
     r:Show()
 end
 

@@ -52,15 +52,31 @@ end
 
 -- Pure-ish: turns an Evaluate() result into {left, right, r, g, b} line specs.
 -- Separated from the tooltip calls so the wording is easy to test.
-function T.BuildLines(eval, mode, bound)
+-- de (optional): Disenchant.Evaluate result. When disenchanting wins it replaces the
+-- auction/vendor recommendation (also for soulbound items and items without AH data).
+function T.BuildLines(eval, mode, bound, de)
     local lines = {}
+    -- Adds the disenchant line(s); returns true when "Disenchant it" was added.
+    local function addDisenchant()
+        if not de then return false end
+        if de.beats then
+            lines[#lines + 1] = { "Disenchant it", "est. " .. coin(de.value), 0.75, 0.55, 1 }
+            return true
+        end
+        if mode == "full" then
+            lines[#lines + 1] = { "Disenchant value (est.)", coin(de.value), 0.6, 0.6, 0.6 }
+        end
+        return false
+    end
     if eval.state == "nodata" then
         if mode == "full" then lines[#lines + 1] = { L["NO_DATA"], nil, 0.6, 0.6, 0.6 } end
+        addDisenchant()
         return lines
     end
     local dim = eval.stale and 0.6 or 1
     if eval.state == "nolistings" then
         if mode == "full" then lines[#lines + 1] = { L["NO_LISTINGS"] .. " (" .. eval.age .. ")", nil, 0.6, 0.6, 0.6 } end
+        addDisenchant()
         return lines
     end
     if mode == "full" then
@@ -72,10 +88,14 @@ function T.BuildLines(eval, mode, bound)
         -- Auctionator shows the price; the trend is something it lacks.
         lines[#lines + 1] = { "AH price trend", P.TrendText(eval.trend, eval.trendDir, true), 0.7, 0.7, 0.7 }
     end
-    if bound then return lines end   -- soulbound: cannot be auctioned, so no recommendation
+    if bound then   -- soulbound: cannot be auctioned; only disenchanting is worth saying
+        addDisenchant()
+        return lines
+    end
     if mode == "full" and eval.deposit then
         lines[#lines + 1] = { "Est. deposit (counted in profit)", coin(eval.deposit), 0.7, 0.7, 0.7 }
     end
+    if addDisenchant() then return lines end
     if eval.rec == "auction" then
         local detail = eval.margin and pct(eval.margin) or ""
         lines[#lines + 1] = { "Worth auctioning " .. detail, "+" .. coin(eval.profit) .. " ea", 0.3, 1, 0.3 }
@@ -110,7 +130,8 @@ local function onTooltip(tooltip, data)
         local qty, bound = stackAndBound(tooltip)
         local entry = P.Get(AA.db, AA.RealmKey(), id)
         local eval = P.Evaluate(entry, AA.Bags.VendorPrice(id, data.hyperlink), qty, time(), AA.settings)
-        for _, l in ipairs(T.BuildLines(eval, mode, bound)) do
+        local de = AA.Disenchant and AA.Disenchant.ForItem(data.hyperlink or id, eval, bound)
+        for _, l in ipairs(T.BuildLines(eval, mode, bound, de)) do
             if l[2] then
                 tooltip:AddDoubleLine(l[1], l[2], l[3], l[4], l[5], 1, 1, 1)
             else

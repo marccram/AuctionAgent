@@ -46,7 +46,8 @@ AA.DEFAULTS = copyDefaults(AA.Prices.DEFAULTS, {
     autoSellMarked = false,   -- sell vendor-marked items as soon as a merchant opens (no click)
     autoMarkJunk = false,     -- auto-mark grey items Vendor
     autoMarkMargin = false,   -- auto-mark items worth auctioning Auction
-    autoMarkVendorMax = 0,    -- junk rule skips stacks whose vendor value is above this (0 = no limit)
+    autoMarkVendorMax = 0,
+    deMode = "known",         -- disenchant estimates: "known" (if this character can), "always", "off"    -- junk rule skips stacks whose vendor value is above this (0 = no limit)
     alertMinimap = true,
     alertBagBorder = true,
     alertChat = false,
@@ -99,6 +100,7 @@ local function printHelp()
     AA.Print("  /aa scan [bags|cached]  at the AH: full scan (default), bag items only, or reuse the snapshot the client already holds")
     AA.Print("  /aa list         sellable bag items with AH value, vendor price, profit")
     AA.Print("  /aa price <item> AH data for an item link or id")
+    AA.Print("  /aa de [item]    what an item is estimated to disenchant into, and its value")
     AA.Print("  /aa status       scan status and data age")
     AA.Print("  /aa set [key val] list or change settings (e.g. /aa set minProfitCopper 100)")
     AA.Print("  /aa panel        show/hide the Sell panel (it appears on the AH Sell tab)")
@@ -216,6 +218,8 @@ SlashCmdList["AUCTIONAGENT"] = function(msg)
         listCmd()
     elseif cmd == "price" then
         priceCmd(rest)
+    elseif cmd == "de" then
+        AA.Disenchant.Command(rest)
     elseif cmd == "status" then
         statusCmd()
     elseif cmd == "set" then
