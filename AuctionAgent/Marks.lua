@@ -1,7 +1,10 @@
 local ADDON, AA = ...
 
 -- Marks: tag an item "auction" or "vendor" while questing. State lives in AuctionAgentDB.marks
--- (itemID -> kind). The pure helpers at the top are tested outside the game. The second half
+-- (itemID -> kind). AuctionAgentDB.markSource (itemID -> source) says who set it: "manual"
+-- (a click or /aa mark; also kept for a mark the player cleared, so rules leave it alone) or the
+-- name of the auto-mark rule ("junk", "margin"). A mark with no source predates auto-marking
+-- and counts as manual. The pure helpers at the top are tested outside the game. The second half
 -- hooks the bag buttons (modifier-click to cycle the mark), draws a small badge on marked
 -- items and adds a tooltip line. All of it is under pcall and uses only hooks, never
 -- replaces Blizzard functions.
@@ -63,14 +66,125 @@ function M.NormalizeButton(s)
     return "LeftButton"
 end
 
--- Removes marks for items that are not in `present` (a set of itemIDs). Returns how many.
+-- Removes marks (and their sources) for items that are not in `present` (a set of itemIDs).
+-- Returns how many marks were removed.
 function M.Prune(db, present)
     local n = 0
-    if not (db and db.marks) then return 0 end
-    for id in pairs(db.marks) do
+    if not db then return 0 end
+    for id in pairs(db.marks or {}) do
         if not present[id] then db.marks[id] = nil; n = n + 1 end
     end
+    for id in pairs(db.markSource or {}) do
+        if not present[id] then db.markSource[id] = nil end
+    end
     return n
+end
+
+---------------------------------------------------------------------------
+-- Auto-mark rules
+---------------------------------------------------------------------------
+
+M.RULE_LABEL = { junk = "junk", margin = "worth auctioning" }
+
+function M.Source(db, id)
+    local src = db and db.markSource and db.markSource[id]
+    if src then return src end
+    if M.Get(db, id) then return "manual" end   -- marked before auto-marking existed
+    return nil
+end
+
+function M.IsAuto(db, id)
+    local src = M.Source(db, id)
+    return src ~= nil and src ~= "manual"
+end
+
+-- The marks the player set (an auto mark is not "you already decided", so it must not silence
+-- an alert). Returns a new itemID -> kind table.
+function M.ManualMarks(db)
+    local out = {}
+    for id, kind in pairs(db and db.marks or {}) do
+        if M.Source(db, id) == "manual" then out[id] = kind end
+    end
+    return out
+end
+
+-- A mark set by the player (click, slash command). kind nil = cleared, and stays cleared.
+function M.SetManual(db, id, kind)
+    if not M.Set(db, id, kind) then return false end
+    db.markSource = db.markSource or {}
+    db.markSource[id] = "manual"
+    return true
+end
+
+-- Which mark the rules want for one item. it: { quality, bound (any stack), noValue, count,
+-- vendor (per unit, nil = not loaded yet), rec ("auction" | "vendor" | nil, from
+-- Prices.Evaluate) }. s: settings. Returns kind, rule; nil = no mark; false = cannot tell yet
+-- (vendor price still loading), so leave whatever is there.
+--   margin: worth auctioning by the usual thresholds -> auction (never for soulbound items)
+--   junk:   grey with a vendor price -> vendor, unless the AH says it is worth auctioning
+--           (some greys sell for transmog), and within the optional value cap per stack
+function M.AutoKind(it, s)
+    if not s then return nil end
+    if s.autoMarkMargin and not it.bound and it.rec == "auction" then
+        return "auction", "margin"
+    end
+    if s.autoMarkJunk and it.quality == 0 and not it.noValue and it.rec ~= "auction" then
+        if it.vendor == nil then return false end
+        local cap = s.autoMarkVendorMax or 0
+        if it.vendor > 0 and (cap <= 0 or it.vendor * (it.count or 1) <= cap) then
+            return "vendor", "junk"
+        end
+    end
+    return nil
+end
+
+-- items: array of rule inputs as for AutoKind, plus itemID (one per item, stacks merged).
+-- Applies the rules to every item the player has not marked by hand: sets the wanted mark, or
+-- removes an auto mark that no longer applies. Ignored items are left alone.
+-- Returns the number of items whose mark changed.
+function M.ApplyRules(db, items, s, ignore)
+    if not db then return 0 end
+    db.markSource = db.markSource or {}
+    local changed = 0
+    for _, it in ipairs(items) do
+        local id = it.itemID
+        local src = M.Source(db, id)
+        if src ~= "manual" and not (ignore and ignore[id]) then
+            local kind, rule = M.AutoKind(it, s)
+            if kind then
+                if M.Get(db, id) ~= kind or src ~= rule then
+                    M.Set(db, id, kind); db.markSource[id] = rule
+                    changed = changed + 1
+                end
+            elseif kind == nil and src then   -- an auto mark that no longer applies
+                M.Set(db, id, nil); db.markSource[id] = nil
+                changed = changed + 1
+            end
+        end
+    end
+    return changed
+end
+
+-- Bags.Enumerate() output -> one rule input per itemID (counts summed, bound if any stack is).
+-- vendorOf(itemID, link) -> copper or nil; recOf(itemID, vendor, count) -> rec or nil.
+function M.RuleInputs(entries, vendorOf, recOf)
+    local byID, list = {}, {}
+    for _, e in ipairs(entries) do
+        local it = byID[e.itemID]
+        if not it then
+            it = { itemID = e.itemID, link = e.link, quality = e.quality, count = 0,
+                   bound = false, noValue = e.noValue }
+            byID[e.itemID] = it
+            list[#list + 1] = it
+        end
+        it.count = it.count + (e.count or 1)
+        it.bound = it.bound or e.bound
+    end
+    for _, it in ipairs(list) do
+        it.vendor = vendorOf(it.itemID, it.link)
+        if recOf and not it.bound then it.rec = recOf(it.itemID, it.vendor, it.count) end
+    end
+    return list
 end
 
 function M.Counts(db)
@@ -141,7 +255,7 @@ function M.Command(rest)
             end
         end
     end
-    M.Set(AA.db, id, kind ~= "clear" and kind or nil)
+    M.SetManual(AA.db, id, kind ~= "clear" and kind or nil)
     AA.Print(("%s: %s"):format(label(id, link), kind == "clear" and "mark cleared" or ("marked for " .. M.LABEL[kind])))
     AA.Fire("MARKS_CHANGED")
 end
@@ -154,7 +268,9 @@ function M.List()
     AA.Print(("%d marked for Auction, %d marked for Vendor."):format(counts.auction, counts.vendor))
     for _, id in ipairs(ids) do
         local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or ("item " .. id)
-        AA.Print(("  %s: %s"):format(name, M.LABEL[AA.db.marks[id]] or "?"))
+        local src = M.Source(AA.db, id)
+        AA.Print(("  %s: %s%s"):format(name, M.LABEL[AA.db.marks[id]] or "?",
+            src ~= "manual" and (" (auto: " .. (M.RULE_LABEL[src] or src) .. ")") or ""))
     end
     if AA.Merchant then
         local plan, total, unknown = AA.Merchant.Plan()
@@ -168,6 +284,7 @@ end
 
 function M.ClearAll()
     wipe(AA.db.marks)
+    if AA.db.markSource then wipe(AA.db.markSource) end   -- auto-mark rules apply again
     AA.Print("All marks cleared.")
     AA.Fire("MARKS_CHANGED")
 end
@@ -242,6 +359,7 @@ local function refreshButton(btn)
     else
         o:SetText("V"); o:SetTextColor(0.3, 1, 0.3)
     end
+    o:SetAlpha(M.IsAuto(AA.db, id) and 0.55 or 1)   -- auto marks are dimmer than your own
     o:Show()
 end
 
@@ -253,7 +371,8 @@ local function onClick(btn, button)
     if not id then return end
     -- A plain left click would have picked the item up; put it straight back.
     if button == "LeftButton" and GetCursorInfo and GetCursorInfo() == "item" then ClearCursor() end
-    M.Set(AA.db, id, M.Cycle(M.Get(AA.db, id), bound))   -- the badge is the feedback; no chat output
+    -- A click always makes the mark yours: auto-mark rules leave it alone from now on.
+    M.SetManual(AA.db, id, M.Cycle(M.Get(AA.db, id), bound))   -- the badge is the feedback; no chat output
     AA.Fire("MARKS_CHANGED")
 end
 
@@ -309,6 +428,54 @@ AA.Register("BAGS_CHANGED", function()
     end
 end)
 
+---------------------------------------------------------------------------
+-- Auto-mark rules: run (debounced) when bags change, prices or vendor info arrive, or a
+-- rule setting changes
+---------------------------------------------------------------------------
+
+local function anyAuto(db)
+    for _, src in pairs(db.markSource or {}) do
+        if src ~= "manual" then return true end
+    end
+    return false
+end
+
+function M.RunRules()
+    local db, s = AA.db, AA.settings
+    if not (db and s) then return 0 end
+    -- With every rule off there is nothing to do, except removing auto marks left behind.
+    if not (s.autoMarkJunk or s.autoMarkMargin) and not anyAuto(db) then return 0 end
+    local P, rk, now = AA.Prices, AA.RealmKey(), time()
+    local items = M.RuleInputs(AA.Bags.Enumerate(),
+        function(id, link) return AA.Bags.VendorPrice(id, link) end,
+        function(id, vendor, count)
+            return P.Evaluate(P.Get(db, rk, id), vendor, count, now, s).rec
+        end)
+    local changed = M.ApplyRules(db, items, s, db.ignore)
+    if changed > 0 then AA.Fire("MARKS_CHANGED") end
+    return changed
+end
+
+local rulesQueued = false
+local function queueRules()
+    if rulesQueued then return end
+    rulesQueued = true
+    C_Timer.After(0.5, function()
+        rulesQueued = false
+        local ok, err = pcall(M.RunRules)
+        if not ok and AA.settings and AA.settings.debug then AA.Print("Auto-mark error: " .. tostring(err)) end
+    end)
+end
+
+local RULE_SETTINGS = { autoMarkJunk = true, autoMarkMargin = true, autoMarkVendorMax = true,
+    marginThreshold = true, minProfitCopper = true, depositWeight = true, duration = true,
+    ignore = true, reset = true }
+
+AA.Register("BAGS_CHANGED", queueRules)
+AA.Register("SCAN_DONE", queueRules)
+AA.Register("ITEM_INFO_LOADED", queueRules)
+AA.Register("SETTINGS_CHANGED", function(key) if RULE_SETTINGS[key] then queueRules() end end)
+
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function()
@@ -326,7 +493,11 @@ if TooltipDataProcessor and Enum and Enum.TooltipDataType then
             if tt ~= GameTooltip or not AA.db then return end
             local id = data and C.SafeNumber(data.id)
             local mark = id and M.Get(AA.db, id)
-            if mark then tt:AddLine("AuctionAgent: marked for " .. M.LABEL[mark], 1, 0.82, 0) end
+            if mark then
+                local src = M.Source(AA.db, id)
+                local why = src ~= "manual" and (" (auto: " .. (M.RULE_LABEL[src] or src) .. ")") or ""
+                tt:AddLine("AuctionAgent: marked for " .. M.LABEL[mark] .. why, 1, 0.82, 0)
+            end
         end)
     end)
 end

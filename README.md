@@ -9,6 +9,7 @@ It prices your bag items from the Auction House, shows the answer in item toolti
 - A **Sell Panel** docked beside the Auction House: vendor price, market price, suggested price, profit, margin and data age for every sellable item, with one-click posting
 - **Profit that accounts for the AH cut and the listing deposit**, so cheap items that would lose money on the AH are not recommended
 - **Marks**: Alt + left-click a bag item to mark it for the AH or the vendor, then sell or post everything marked in one click
+- **Auto-mark rules** (optional): grey items marked for the vendor and items worth auctioning marked for the AH as they reach your bags; your own clicks always win
 - **Quiet alerts** while questing: a minimap button and a thin gold bag border when a looted item is worth auctioning (never in combat, no popups)
 - An options panel, a first-run welcome, and a taint-conscious design (hooks only; no Blizzard functions are replaced)
 
@@ -27,7 +28,7 @@ Requires the WoW Forever client (`## Interface: 16001`). Auctionator and VendorP
 ## Quick start
 
 1. **Get pricing.** Open the Auction House. The first time, AuctionAgent offers a full scan of the whole auction house, which gives every item a price in its tooltip while you quest. After that, the items in your bags are re-priced each time the AH opens. **Keep the Auction House open while a scan runs**: a progress bar above the window shows how far along it is (it can also sit over the middle or below; see the options), and turns green with "you can close the Auction House" when it is done. Closing the window early cancels the scan.
-2. **Mark your items.** Alt + left-click an item in your bags to cycle its mark: `AH` (gold) means auction it, `V` (green) means vendor it, a third click clears it. Soulbound items can only be marked `V`.
+2. **Mark your items.** Alt + left-click an item in your bags to cycle its mark: `AH` (gold) means auction it, `V` (green) means vendor it, a third click clears it. Soulbound items can only be marked `V`. Turn on the auto-mark rules in the options (Marks) to have greys marked `V` and items worth auctioning marked `AH` for you; auto marks are drawn dimmer, and once you click an item its mark is yours and the rules leave it alone.
 3. **Sell.** At a vendor, press **Sell marked** (the button just below the merchant window). At the AH, open the Sell tab and use the Sell Panel's **Post all marked** or **Post all high-margin** buttons (both ask for confirmation first).
 4. **Tune it.** Type `/aa` to open the options.
 

@@ -241,7 +241,7 @@ local function handle(gained)
     local s = AA.settings
     if not s or not AA.db or #gained == 0 then return end
     local newly = A.Process(A.state, AA.Bags.Summarize(), gained,
-        { marks = AA.db.marks, ignore = AA.db.ignore, delta = s.alertDelta })
+        { marks = AA.Marks.ManualMarks(AA.db), ignore = AA.db.ignore, delta = s.alertDelta })
     if #newly > 0 then
         AA.Fire("ALERTS_CHANGED")
         announce(newly)
@@ -264,7 +264,7 @@ local function refreshFlags()
     if not AA.db then return end
     local present = {}
     for _, e in ipairs(AA.Bags.Enumerate()) do present[e.itemID] = true end
-    if A.Prune(A.state, present, AA.db.marks, AA.db.ignore) > 0 then
+    if A.Prune(A.state, present, AA.Marks.ManualMarks(AA.db), AA.db.ignore) > 0 then
         AA.Fire("ALERTS_CHANGED")
     end
 end

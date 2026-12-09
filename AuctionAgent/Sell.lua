@@ -100,6 +100,7 @@ function S.Rows()
         local commodity = S.IsCommodity(g)
         local row = S.BuildRow(g, P.Get(db, rk, g.itemID), now, s, commodity, S.ExactDeposit(g, commodity, s))
         row.mark = AA.Marks and AA.Marks.Get(db, g.itemID) or nil
+        row.markAuto = row.mark and AA.Marks.IsAuto(db, g.itemID) or nil
         rows[#rows + 1] = row
     end
     return rows
