@@ -129,7 +129,7 @@ O.SCHEMA = {
     { key = "autoMarkJunk", type = "bool", label = "Auto-mark grey items for Vendor",
       tip = "Grey (junk) items get a Vendor mark when they reach your bags, so Sell marked sells them along with your own marks. Greys the AH values above vendoring are left alone. Your own marks and clicks always win." },
     { key = "autoMarkMargin", type = "bool", label = "Auto-mark items worth auctioning for Auction",
-      tip = "Items that pass the Worth auctioning test (minimum margin and profit above) get an Auction mark, and lose it again if the price drops. Your own marks and clicks always win." },
+      tip = "Items you loot or buy that pass the Worth auctioning test (minimum margin and profit above) get an Auction mark, and lose it again if the price drops. Things you already carried before logging in, and tools such as fishing poles, are never marked. Your own marks and clicks always win." },
     { key = "autoMarkVendorMax", type = "money", min = 0, max = 100000000, label = "Auto Vendor mark only below",
       tip = "The grey-item rule skips stacks worth more than this at a vendor. 0 = no limit." },
     { key = "autoSellMarked", type = "bool", label = "Sell vendor-marked items when a vendor opens",

@@ -125,6 +125,7 @@ end
 --           (some greys sell for transmog), and within the optional value cap per stack
 function M.AutoKind(it, s)
     if not s then return nil end
+    if it.tool then return nil end   -- a fishing pole or profession tool is kept, not sold
     if s.autoMarkMargin and not it.bound and it.rec == "auction" then
         return "auction", "margin"
     end
@@ -138,11 +139,35 @@ function M.AutoKind(it, s)
     return nil
 end
 
+-- Tools players carry to use: never auto-marked. Classic item IDs (WoW Forever is built on
+-- Classic), plus anything the client classes as a fishing pole or profession equipment.
+M.TOOL_IDS = {
+    [2901] = true,   -- Mining Pick
+    [5956] = true,   -- Blacksmith Hammer
+    [7005] = true,   -- Skinning Knife
+    [6219] = true,   -- Arclight Spanner
+    [10498] = true,  -- Gyromatic Micro-Adjustor
+    [6218] = true, [6339] = true, [11130] = true, [11145] = true, [16207] = true,   -- Runed enchanting rods
+    [9149] = true,   -- Philosopher's Stone
+    [4471] = true,   -- Flint and Tinder
+}
+local CLASS_WEAPON, SUBCLASS_FISHING_POLE, CLASS_PROFESSION = 2, 20, 19
+
+function M.IsTool(itemID, classID, subclassID)
+    if M.TOOL_IDS[itemID] then return true end
+    if classID == CLASS_WEAPON and subclassID == SUBCLASS_FISHING_POLE then return true end
+    return classID == CLASS_PROFESSION
+end
+
 -- items: array of rule inputs as for AutoKind, plus itemID (one per item, stacks merged).
--- Applies the rules to every item the player has not marked by hand: sets the wanted mark, or
+-- Applies the rules to items the player has not marked by hand: sets the wanted mark, or
 -- removes an auto mark that no longer applies. Ignored items are left alone.
+-- newOnly (optional set of itemIDs): only these items may get a NEW Auction auto mark. In game
+-- this is what was looted or bought this session, so things the player already carries (gear
+-- kept on purpose) are never put up for auction behind their back. Greys already in the bags
+-- still get the junk mark. Items that already carry an auto mark are always re-checked.
 -- Returns the number of items whose mark changed.
-function M.ApplyRules(db, items, s, ignore)
+function M.ApplyRules(db, items, s, ignore, newOnly)
     if not db then return 0 end
     db.markSource = db.markSource or {}
     local changed = 0
@@ -151,6 +176,9 @@ function M.ApplyRules(db, items, s, ignore)
         local src = M.Source(db, id)
         if src ~= "manual" and not (ignore and ignore[id]) then
             local kind, rule = M.AutoKind(it, s)
+            if kind == "auction" and src == nil and newOnly and not newOnly[id] then
+                kind = false   -- carried before this session: leave it unmarked
+            end
             if kind then
                 if M.Get(db, id) ~= kind or src ~= rule then
                     M.Set(db, id, kind); db.markSource[id] = rule
@@ -166,8 +194,9 @@ function M.ApplyRules(db, items, s, ignore)
 end
 
 -- Bags.Enumerate() output -> one rule input per itemID (counts summed, bound if any stack is).
--- vendorOf(itemID, link) -> copper or nil; recOf(itemID, vendor, count) -> rec or nil.
-function M.RuleInputs(entries, vendorOf, recOf)
+-- vendorOf(itemID, link) -> copper or nil; recOf(itemID, vendor, count) -> rec or nil;
+-- isTool(itemID) -> true for tools (optional).
+function M.RuleInputs(entries, vendorOf, recOf, isTool)
     local byID, list = {}, {}
     for _, e in ipairs(entries) do
         local it = byID[e.itemID]
@@ -182,6 +211,7 @@ function M.RuleInputs(entries, vendorOf, recOf)
     end
     for _, it in ipairs(list) do
         it.vendor = vendorOf(it.itemID, it.link)
+        it.tool = isTool and isTool(it.itemID) or nil
         if recOf and not it.bound then it.rec = recOf(it.itemID, it.vendor, it.count) end
     end
     return list
@@ -441,6 +471,20 @@ local function anyAuto(db)
     return false
 end
 
+-- Items that arrived in the bags this session (looted, bought, mailed...): the only ones
+-- the rules may newly mark. The first bag event after login is a baseline, so what you log
+-- in with is never in here.
+M.gained = {}
+AA.Register("ITEMS_GAINED", function(gained)
+    for _, g in ipairs(gained or {}) do M.gained[g.itemID] = true end
+end)
+
+local function isToolItem(id)
+    local ok, _, _, _, _, _, classID, subclassID = C.Call("C_Item.GetItemInfoInstant", id)
+    if not ok then return M.TOOL_IDS[id] or false end
+    return M.IsTool(id, C.SafeNumber(classID), C.SafeNumber(subclassID))
+end
+
 function M.RunRules()
     local db, s = AA.db, AA.settings
     if not (db and s) then return 0 end
@@ -456,8 +500,9 @@ function M.RunRules()
             local de = AA.Disenchant and AA.Disenchant.ForItem(id, eval, false)
             if de and de.beats then return "disenchant" end
             return eval.rec
-        end)
-    local changed = M.ApplyRules(db, items, s, db.ignore)
+        end,
+        isToolItem)
+    local changed = M.ApplyRules(db, items, s, db.ignore, M.gained)
     if changed > 0 then AA.Fire("MARKS_CHANGED") end
     return changed
 end
