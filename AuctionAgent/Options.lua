@@ -93,6 +93,12 @@ O.SCHEMA = {
       label = "Show an arrow from",
       tip = "Smaller moves than this show no arrow, which keeps tooltips quiet." },
 
+    { section = "Disenchanting" },
+    { key = "deMode", type = "choice", label = "Disenchant estimates",
+      tip = "Show what a green, blue or purple item is estimated to disenchant into, and say \"Disenchant it\" when that beats auctioning and vendoring by the minimum profit. Estimates use the Classic disenchant table and your AH prices for the materials.",
+      choices = choices({ "known", "Only if this character can disenchant" }, { "always", "Always (e.g. for an enchanter alt)" },
+          { "off", "Off" }) },
+
     { section = "Alerts" },
     { key = "alertMinimap", type = "bool", label = "Minimap button",
       tip = "Show the minimap button; it turns red with a count when an item is worth auctioning." },

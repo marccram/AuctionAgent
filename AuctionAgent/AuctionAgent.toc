@@ -13,6 +13,7 @@ Locales\enUS.lua
 Compat.lua
 Prices.lua
 Options.lua
+Disenchant.lua
 Bags.lua
 Marks.lua
 Scanner.lua

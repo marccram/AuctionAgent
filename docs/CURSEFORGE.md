@@ -32,6 +32,7 @@ Made for the **WoW Forever** client.
 
 - **Tooltips** with AH value, margin, and a *Worth auctioning* or *Vendor it* hint
 - **Auto-mark rules** (optional): greys marked for the vendor, items worth auctioning marked for the AH, and your own clicks always win
+- **Disenchant estimates**: "Disenchant it (est. Xg)" when the materials are worth more than auctioning or vendoring the item
 - **Price trend arrows**: how the latest price compares with the item's 7-day average (e.g. up 22%)
 - **Sell Panel** docked beside the Auction House: vendor price, market price, suggested price, profit, margin and data age for every sellable item, with one-click posting
 - **Real profit**: accounts for the 5% AH cut and the listing deposit (the exact deposit the server reports), so cheap items that would lose money on the AH are not recommended
@@ -61,6 +62,7 @@ Made for the **WoW Forever** client.
 - `/aa scan [bags|cached]` scan the AH (full by default)
 - `/aa list` sellable bag items with value and profit
 - `/aa price <item>` AH data for an item
+- `/aa de [item]` estimated disenchant results and value
 - `/aa mark auction|vendor|clear [item]`, `/aa marks [clear]`
 - `/aa panel` show or hide the Sell Panel
 - `/aa check` after a game patch: tests everything the addon relies on and gives you a report to paste into a bug report

@@ -5,6 +5,7 @@ A World of Warcraft addon for the **WoW Forever (Midnight retail) client** that 
 It prices your bag items from the Auction House, shows the answer in item tooltips, lists everything sellable in a panel beside the AH, and lets you mark items while you quest so a vendor visit or an AH visit takes one click.
 
 - Item tooltips with AH value, margin, and a "Worth auctioning" or "Vendor it" hint
+- **Disenchant estimates**: what a green, blue or purple item should disenchant into at current AH prices, and "Disenchant it" when that beats auctioning and vendoring
 - Price trend arrows: how the latest price compares with the item's 7-day average (e.g. up 22%)
 - A **Sell Panel** docked beside the Auction House: vendor price, market price, suggested price, profit, margin and data age for every sellable item, with one-click posting
 - **Profit that accounts for the AH cut and the listing deposit**, so cheap items that would lose money on the AH are not recommended
@@ -55,6 +56,7 @@ Open the Auction House's Sell tab and the Sell Panel docks beside it, listing ev
 | `/aa scan [bags\|cached]` | At the AH: full scan (default), bag items only, or reuse the snapshot the client already holds |
 | `/aa list` | Sellable bag items with AH value, vendor price and profit |
 | `/aa price <item>` | AH data for an item link or ID |
+| `/aa de [item]` | What an item is estimated to disenchant into, with material prices and total value |
 | `/aa mark auction\|vendor\|clear [item]` | Mark an item (no item: the one under your mouse) |
 | `/aa marks [clear]` | List or clear all marks |
 | `/aa set [key value]` | List or change any setting |
@@ -74,6 +76,7 @@ If **Auctionator** already shows a price for an item, AuctionAgent adds only its
 - Auction House posting needs a click per post, so **Post all** posts the first item and then **Post next** advances the queue. An experimental "post a whole queue from one click" option exists; Blizzard may block it.
 - A scan only runs while the Auction House window is open (closing it cancels the scan). A full scan downloads the whole auction house and the server limits how often it can run. If a scan reports a timeout, try again later or use `/aa scan cached`.
 - Gear is priced by base item ID, since bulk scan data carries no item level or bonuses.
+- Disenchant estimates use the Classic Era disenchant table (by quality and item level) and average results. WoW Forever's new items and any changed yields are not known yet; use `/aa de` to see what the addon assumed for an item. By default estimates only show on a character that knows Disenchant.
 - Soulbound items cannot be auctioned, so they are only ever marked for the vendor.
 - No cancel/relist management, no auto-buying or sniping, no external price sources.
 

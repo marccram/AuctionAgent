@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Disenchant estimates** (options, Disenchanting; on for characters that know Disenchant):
+  - Tooltips show **"Disenchant it (est. Xg)"** when an item's expected materials, sold on the AH after the 5% cut, beat both auctioning it and vendoring it by the minimum profit. This works for soulbound gear and gear with no AH data too. Otherwise full tooltips show the estimate as "Disenchant value (est.)".
+  - The Sell Panel shows `DE` and the estimate in the Profit column for those items, and **Post all high-margin** skips them. The auto `AH` rule doesn't mark them either.
+  - Bag scans also look up enchanting material prices that are missing or older than a day, but only when your bags hold something that can be disenchanted.
+  - Estimates come from the Classic Era disenchant table by quality and item level. **`/aa de <item>`** shows the item level read, the expected materials with chances and AH prices, and the total, so the table can be checked against real disenchants on WoW Forever.
+  - A setting chooses who sees them: only characters that know Disenchant (default), always (for an enchanter alt), or off.
+
 - **Auto-mark rules** (options, Marks section; both off by default):
   - *Grey items for Vendor*: junk gets a `V` mark as it reaches your bags, so **Sell marked** clears junk and your own marks in one click. Greys the AH values above vendoring are left alone, and an optional cap skips stacks worth more than a set amount.
   - *Items worth auctioning for Auction*: items you loot or buy that pass the Worth auctioning test get an `AH` mark, and lose it again if a later scan says it no longer qualifies. What you were already carrying when you logged in is left alone.

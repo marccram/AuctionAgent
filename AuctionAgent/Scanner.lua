@@ -231,6 +231,12 @@ function S.StartBags()
     for _, g in ipairs(AA.Bags.Summarize()) do
         if not seen[g.itemID] then seen[g.itemID] = true; queue[#queue + 1] = g.itemID end
     end
+    -- Enchanting materials, so disenchant estimates have prices (only missing or old ones).
+    if AA.Disenchant then
+        for _, id in ipairs(AA.Disenchant.MatsToScan()) do
+            if not seen[id] then seen[id] = true; queue[#queue + 1] = id end
+        end
+    end
     if #queue == 0 then say("No sellable items in your bags.") return end
     S.state = { kind = "bags", phase = "querying", queue = queue, idx = 0, done = 0,
                 total = #queue, priced = 0, token = 0, got = true }
