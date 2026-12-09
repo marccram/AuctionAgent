@@ -44,6 +44,9 @@ AA.DEFAULTS = copyDefaults(AA.Prices.DEFAULTS, {
     markButton = "LeftButton", -- LeftButton | RightButton (right-click sells at a vendor, so left is safer)
     rememberMarks = false,    -- false: a mark is dropped when the item leaves your bags
     autoSellMarked = false,   -- sell vendor-marked items as soon as a merchant opens (no click)
+    autoMarkJunk = false,     -- auto-mark grey items Vendor
+    autoMarkMargin = false,   -- auto-mark items worth auctioning Auction
+    autoMarkVendorMax = 0,    -- junk rule skips stacks whose vendor value is above this (0 = no limit)
     alertMinimap = true,
     alertBagBorder = true,
     alertChat = false,

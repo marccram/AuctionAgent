@@ -120,6 +120,12 @@ O.SCHEMA = {
       choices = choices({ "LeftButton", "Left click" }, { "RightButton", "Right click" }) },
     { key = "rememberMarks", type = "bool", label = "Keep marks when an item leaves my bags",
       tip = "Off: a mark is dropped when the item leaves your bags. On: marks stay until you clear them." },
+    { key = "autoMarkJunk", type = "bool", label = "Auto-mark grey items for Vendor",
+      tip = "Grey (junk) items get a Vendor mark when they reach your bags, so Sell marked sells them along with your own marks. Greys the AH values above vendoring are left alone. Your own marks and clicks always win." },
+    { key = "autoMarkMargin", type = "bool", label = "Auto-mark items worth auctioning for Auction",
+      tip = "Items that pass the Worth auctioning test (minimum margin and profit above) get an Auction mark, and lose it again if the price drops. Your own marks and clicks always win." },
+    { key = "autoMarkVendorMax", type = "money", min = 0, max = 100000000, label = "Auto Vendor mark only below",
+      tip = "The grey-item rule skips stacks worth more than this at a vendor. 0 = no limit." },
     { key = "autoSellMarked", type = "bool", label = "Sell vendor-marked items when a vendor opens",
       tip = "Off by default. On: no click needed, marked items sell as soon as you open a vendor." },
 
