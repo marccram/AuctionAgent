@@ -14,7 +14,7 @@ local COLS = {
     { key = "name",      label = "Item",      w = 176 },
     { key = "qty",       label = "Qty",       w = 34 },
     { key = "vendor",    label = "Vendor",    w = 84 },
-    { key = "market",    label = "Market",    w = 84 },
+    { key = "market",    label = "Market",    w = 120 },   -- room for the trend, e.g. "1g 50s ^22%"
     { key = "suggested", label = "Suggested", w = 90 },
     { key = "profit",    label = "Profit",    w = 92 },
     { key = "margin",    label = "Margin",    w = 52 },
@@ -143,7 +143,8 @@ local function fillRow(r, row)
 
     if row.state == "ok" and row.eval then
         local tone = row.stale and DIM or WHITE
-        c.market:SetText(money(row.market)); setColor(c.market, tone)
+        local trend = row.trendDir and (" " .. P.TrendText(row.trend, row.trendDir)) or ""
+        c.market:SetText(money(row.market) .. trend); setColor(c.market, tone)
         c.suggested:SetText(money(row.suggested))
         setColor(c.suggested, row.note == "floor" and ORANGE or tone)
         local pt = row.eval.profitTotal

@@ -159,6 +159,7 @@ local function showTooltip(self)
         end
     end
     GameTooltip:AddLine("Click: mark as seen. Right-click: list bag items.", 0.6, 0.6, 0.6)
+    GameTooltip:AddLine("Ctrl-click: open settings.", 0.6, 0.6, 0.6)
     GameTooltip:Show()
 end
 
@@ -194,6 +195,11 @@ local function createButton()
     button:SetScript("OnEnter", showTooltip)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     button:SetScript("OnClick", function(_, which)
+        if IsControlKeyDown and IsControlKeyDown() then   -- Ctrl-click (either button): settings
+            GameTooltip:Hide()
+            if AA.OptionsUI and AA.OptionsUI.Open then pcall(AA.OptionsUI.Open) end
+            return
+        end
         if which == "RightButton" then
             if AA.ListCmd then AA.ListCmd() end
         end

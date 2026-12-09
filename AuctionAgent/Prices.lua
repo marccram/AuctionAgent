@@ -34,6 +34,13 @@ P.DEFAULTS = {
     outlierMax = 10,
     staleSeconds = 86400,     -- dim data older than this
     maxAgeDays = 14,          -- prune data older than this
+    -- Price trend: a time-weighted moving average of each item's market value, updated on
+    -- every scan, so tooltips and the Sell Panel can say "up 22% vs the 7-day average".
+    showTrend = true,
+    trendThreshold = 0.05,    -- show an arrow only when the price moved at least this much
+    trendDays = 7,            -- time constant of the average, in days
+    trendMinSamples = 3,      -- no arrow until the average has this many readings...
+    trendMinSpan = 86400,     -- ...covering at least this many seconds
 }
 
 local floor, ceil, max = math.floor, math.ceil, math.max
@@ -255,6 +262,7 @@ function P.Evaluate(entry, vendor, qty, now, s, deposit)
     r.state = "ok"
     r.market, r.low = entry.market, entry.low
     r.marketTotal = entry.market * qty
+    if opt(s, "showTrend") then r.trend, r.trendDir = P.Trend(entry, s) end
     -- One listing of the whole stack: its deposit, weighted, spread per unit.
     r.deposit = isNum(deposit) and deposit or P.Deposit(vendor, qty, s)
     r.depositExact = isNum(deposit) or nil
@@ -378,6 +386,98 @@ function P.FormatMoney(copper)
 end
 
 ---------------------------------------------------------------------------
+-- Price trend (moving average)
+---------------------------------------------------------------------------
+
+-- Each price entry carries a running average of its market value. The price DB keeps only
+-- the latest reading per item, so the average is folded in at every store instead of being
+-- computed from history:
+--   avg      the average, copper (includes the latest reading)
+--   avgRef   the average just BEFORE the latest reading (what the latest price is compared to,
+--            so a spike is not watered down by itself)
+--   avgT     time of the last reading folded in
+--   avgN     number of readings folded in
+--   avgSince time of the first reading
+-- The weight of a new reading grows with the time since the previous one:
+-- 1 - exp(-dt / trendDays), so five scans in one evening barely move it, a scan after a week
+-- away counts heavily, and no fixed scan schedule is needed.
+
+local TREND_KEYS = { "avg", "avgRef", "avgT", "avgN", "avgSince" }
+
+local function copyTrend(from, to)
+    for _, k in ipairs(TREND_KEYS) do to[k] = from[k] end
+end
+
+-- Folds the new entry's market value into the average carried by `old` (the entry it
+-- replaces, or nil) and writes the result into `e`. Entries without a market value
+-- ("no listings") keep the old average unchanged.
+function P.FoldTrend(old, e, now, s)
+    if type(old) ~= "table" then old = nil end
+    local prev = old and isNum(old.avg) and old.avg > 0 and isNum(old.avgT) and old or nil
+    if not (isNum(e.market) and e.market > 0 and isNum(now)) then
+        if prev then copyTrend(prev, e) end
+        return e
+    end
+    if not prev then
+        e.avg, e.avgT, e.avgN, e.avgSince = e.market, now, 1, now
+        return e
+    end
+    local dt = max(0, now - prev.avgT)
+    local tau = max(1, opt(s, "trendDays") * 86400)
+    local w = 1 - math.exp(-dt / tau)
+    e.avgRef = prev.avg
+    e.avg = floor(prev.avg + w * (e.market - prev.avg) + 0.5)
+    e.avgT = now
+    e.avgN = (isNum(prev.avgN) and prev.avgN or 1) + 1
+    e.avgSince = isNum(prev.avgSince) and prev.avgSince or prev.avgT
+    return e
+end
+
+-- Change of the latest market value against the average before it, as a fraction
+-- (0.22 = 22% above). Returns delta, dir ("up" | "down" | nil when the move is under
+-- trendThreshold), or nil while the average is too young to mean anything.
+function P.Trend(entry, s)
+    if type(entry) ~= "table" or not isNum(entry.market) then return nil end
+    local ref = entry.avgRef
+    if not (isNum(ref) and ref > 0) then return nil end
+    if not (isNum(entry.avgN) and entry.avgN >= opt(s, "trendMinSamples")) then return nil end
+    if not (isNum(entry.avgT) and isNum(entry.avgSince)
+        and entry.avgT - entry.avgSince >= opt(s, "trendMinSpan")) then return nil end
+    local delta = (entry.market - ref) / ref
+    local dir
+    if delta >= opt(s, "trendThreshold") and delta > 0 then
+        dir = "up"
+    elseif -delta >= opt(s, "trendThreshold") and delta < 0 then
+        dir = "down"
+    end
+    return delta, dir
+end
+
+-- Arrow textures (the font has no triangle glyphs). Size 0 = match the text height.
+P.TREND_ICON = {
+    up = "|TInterface\\Buttons\\Arrow-Up-Up:0:0:0:-2|t",
+    down = "|TInterface\\Buttons\\Arrow-Down-Up:0:0:0:2|t",
+}
+
+-- "22%" with a colored arrow, e.g. for "1g 50s (^22% vs 7d avg)". long adds " vs 7d avg".
+-- Without icons (tests, P.icons unset) the arrow is "+" / "-". Returns "" for no trend.
+function P.TrendText(delta, dir, long, s)
+    if not (dir and isNum(delta)) then return "" end
+    local n = floor(math.abs(delta) * 100 + 0.5)
+    local num = n >= 1000 and ">999" or tostring(n)
+    local arrow
+    if P.icons then
+        arrow = P.TREND_ICON[dir]
+    else
+        arrow = dir == "up" and "+" or "-"
+    end
+    local color = dir == "up" and "|cff4dff4d" or "|cffff5959"
+    local text = color .. arrow .. num .. "%|r"
+    if long then text = text .. " vs " .. opt(s, "trendDays") .. "d avg" end
+    return text
+end
+
+---------------------------------------------------------------------------
 -- Price database
 ---------------------------------------------------------------------------
 
@@ -403,26 +503,31 @@ function P.Update(db, realmKey, itemID, listings, qty, now, source, s)
     db.prices[realmKey] = db.prices[realmKey] or {}
     local e = { market = market, low = floor(low), count = #listings, qty = qty or #listings,
                 t = now, source = source or "search" }
+    P.FoldTrend(db.prices[realmKey][itemID], e, now, s)
     db.prices[realmKey][itemID] = e
     return e
 end
 
 -- Record that an item was checked and has no listings (so UIs can say "No listings").
+-- The price trend average is kept as it was.
 function P.StoreNone(db, realmKey, itemID, now, source)
     db.prices = db.prices or {}
     db.prices[realmKey] = db.prices[realmKey] or {}
     local e = { count = 0, qty = 0, t = now, source = source or "scan" }
+    P.FoldTrend(db.prices[realmKey][itemID], e, now)
     db.prices[realmKey][itemID] = e
     return e
 end
 
 -- Store an accumulator result ({market, low, count, qty}). Returns the entry.
-function P.Store(db, realmKey, itemID, result, now, source)
+-- s (optional) is the settings table, for the trend average's time constant.
+function P.Store(db, realmKey, itemID, result, now, source, s)
     if not result then return nil end
     db.prices = db.prices or {}
     db.prices[realmKey] = db.prices[realmKey] or {}
     local e = { market = result.market, low = result.low, count = result.count,
                 qty = result.qty, t = now, source = source or "scan" }
+    P.FoldTrend(db.prices[realmKey][itemID], e, now, s)
     db.prices[realmKey][itemID] = e
     return e
 end

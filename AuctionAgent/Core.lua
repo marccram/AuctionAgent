@@ -144,6 +144,13 @@ local function priceCmd(arg)
             :format(id, money(e.market), money(e.low), entry.count or 0, entry.qty or 0, e.age,
                 entry.source or "?", money(vendor), e.margin and (e.margin == math.huge and "unbounded" or
                 ("%+d%%"):format(math.floor(e.margin * 100 + 0.5))) or "?"))
+        if entry.avg then
+            local delta = P.Trend(entry, AA.settings)
+            AA.Print(("  Trend: average %s from %d reading(s) since %s%s."):format(money(entry.avg),
+                entry.avgN or 0, P.AgeString(entry.avgSince, time()),
+                delta and (", latest is " .. ("%+d%%"):format(math.floor(delta * 100 + 0.5)) .. " vs the average before it")
+                    or " (too few readings for an arrow yet)"))
+        end
     else
         AA.Print(("Item %d: %s. Vendor %s."):format(id, e.state == "nolistings" and "no listings" or "no AH data", money(vendor)))
     end

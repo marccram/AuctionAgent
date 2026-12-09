@@ -69,7 +69,7 @@ local function finishFull(st)
     local db, rk, now = AA.db, AA.RealmKey(), time()
     local stored = 0
     for itemID, acc in pairs(st.acc) do
-        if P.Store(db, rk, itemID, acc:Result(), now, "scan") then stored = stored + 1 end
+        if P.Store(db, rk, itemID, acc:Result(), now, "scan", AA.settings) then stored = stored + 1 end
     end
     -- Bag items that appear nowhere in the scan really have no listings.
     for _, e in ipairs(AA.Bags.Enumerate()) do
@@ -193,7 +193,7 @@ local function store(itemID, acc)
     local db, rk, now = AA.db, AA.RealmKey(), time()
     local result = acc:Result()
     if result then
-        P.Store(db, rk, itemID, result, now, "search")
+        P.Store(db, rk, itemID, result, now, "search", AA.settings)
         return true
     end
     P.StoreNone(db, rk, itemID, now, "search")

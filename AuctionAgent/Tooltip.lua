@@ -65,8 +65,12 @@ function T.BuildLines(eval, mode, bound)
     end
     if mode == "full" then
         local right = coin(eval.market) .. " ea"
+        if eval.trendDir then right = right .. " (" .. P.TrendText(eval.trend, eval.trendDir, true) .. ")" end
         if eval.qty > 1 then right = right .. "  x" .. eval.qty .. " = " .. coin(eval.marketTotal) end
         lines[#lines + 1] = { "AH value (" .. eval.age .. ")", right, 1 * dim, 0.82 * dim, 0 }
+    elseif mode == "compact" and eval.trendDir then
+        -- Auctionator shows the price; the trend is something it lacks.
+        lines[#lines + 1] = { "AH price trend", P.TrendText(eval.trend, eval.trendDir, true), 0.7, 0.7, 0.7 }
     end
     if bound then return lines end   -- soulbound: cannot be auctioned, so no recommendation
     if mode == "full" and eval.deposit then
