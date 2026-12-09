@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - **Disenchant estimates** (options, Disenchanting; on for characters that know Disenchant):
   - Tooltips show **"Disenchant it (est. Xg)"** when an item's expected materials, sold on the AH after the 5% cut, beat both auctioning it and vendoring it by the minimum profit. This works for soulbound gear and gear with no AH data too. Otherwise full tooltips show the estimate as "Disenchant value (est.)".
