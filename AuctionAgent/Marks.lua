@@ -354,12 +354,13 @@ local function refreshButton(btn)
         o:SetPoint("TOPLEFT", btn, "TOPLEFT", 2, -2)
         overlays[btn] = o
     end
+    -- Auto marks get an asterisk. (Dimming them was unreadable on grey item icons.)
+    local star = M.IsAuto(AA.db, id) and "*" or ""
     if mark == "auction" then
-        o:SetText("AH"); o:SetTextColor(1, 0.82, 0)
+        o:SetText("AH" .. star); o:SetTextColor(1, 0.82, 0)
     else
-        o:SetText("V"); o:SetTextColor(0.3, 1, 0.3)
+        o:SetText("V" .. star); o:SetTextColor(0.3, 1, 0.3)
     end
-    o:SetAlpha(M.IsAuto(AA.db, id) and 0.55 or 1)   -- auto marks are dimmer than your own
     o:Show()
 end
 
