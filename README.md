@@ -5,6 +5,7 @@ A World of Warcraft addon for the **WoW Forever (Midnight retail) client** that 
 It prices your bag items from the Auction House, shows the answer in item tooltips, lists everything sellable in a panel beside the AH, and lets you mark items while you quest so a vendor visit or an AH visit takes one click.
 
 - Item tooltips with AH value, margin, and a "Worth auctioning" or "Vendor it" hint
+- Price trend arrows: how the latest price compares with the item's 7-day average (e.g. up 22%)
 - A **Sell Panel** docked beside the Auction House: vendor price, market price, suggested price, profit, margin and data age for every sellable item, with one-click posting
 - **Profit that accounts for the AH cut and the listing deposit**, so cheap items that would lose money on the AH are not recommended
 - **Marks**: Alt + left-click a bag item to mark it for the AH or the vendor, then sell or post everything marked in one click

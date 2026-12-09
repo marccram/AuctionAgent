@@ -86,6 +86,13 @@ O.SCHEMA = {
     { key = "autoCompact", type = "bool", label = "Compact when Auctionator already shows a price",
       tip = "When Auctionator has a price for an item, only the margin and recommendation are added, avoiding duplicate price lines. Items Auctionator has no price for still get the full AH value line." },
 
+    { section = "Price trend" },
+    { key = "showTrend", type = "bool", label = "Show price trend arrows",
+      tip = "In tooltips and the Sell Panel, show how the latest price compares with the item's 7-day average, e.g. up 22%. Appears once an item has been scanned at least 3 times over at least a day." },
+    { key = "trendThreshold", type = "number", scale = 100, hint = "% change", min = 0, max = 1,
+      label = "Show an arrow from",
+      tip = "Smaller moves than this show no arrow, which keeps tooltips quiet." },
+
     { section = "Alerts" },
     { key = "alertMinimap", type = "bool", label = "Minimap button",
       tip = "Show the minimap button; it turns red with a count when an item is worth auctioning." },

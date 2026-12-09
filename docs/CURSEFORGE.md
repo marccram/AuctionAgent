@@ -31,6 +31,7 @@ Made for the **WoW Forever** client.
 ## Features
 
 - **Tooltips** with AH value, margin, and a *Worth auctioning* or *Vendor it* hint
+- **Price trend arrows**: how the latest price compares with the item's 7-day average (e.g. up 22%)
 - **Sell Panel** docked beside the Auction House: vendor price, market price, suggested price, profit, margin and data age for every sellable item, with one-click posting
 - **Real profit**: accounts for the 5% AH cut and the listing deposit (the exact deposit the server reports), so cheap items that would lose money on the AH are not recommended
 - **Marks**: Alt + left-click a bag item to mark it for the AH (gold) or the vendor (green), then sell or post everything marked in one click

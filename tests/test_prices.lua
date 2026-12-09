@@ -392,3 +392,95 @@ test("post age: too old after postMaxAge, off at 0", function()
     eq(P.TooOldToPost(0, 99999, { postMaxAge = 0 }), false)
     eq(P.TooOldToPost(nil, 5), true)
 end)
+
+-- Price trend (moving average) -------------------------------------------------
+
+local DAY = 86400
+
+local function scan(db, id, market, now)
+    return P.Store(db, "R-A", id, { market = market, low = market, count = 5, qty = 5 }, now, "scan")
+end
+
+test("trend: first reading starts the average, no arrow yet", function()
+    local db = {}
+    local e = scan(db, 1, 1000, 0)
+    eq(e.avg, 1000); eq(e.avgN, 1); eq(e.avgSince, 0); eq(e.avgRef, nil)
+    eq(P.Trend(e), nil)
+end)
+
+test("trend: average weighted by time, carried across stores", function()
+    local db = {}
+    scan(db, 1, 1000, 0)
+    local e = scan(db, 1, 2000, 7 * DAY)   -- one time constant later: weight 1 - e^-1
+    eq(e.avgRef, 1000)
+    eq(e.avg, math.floor(1000 + (1 - math.exp(-1)) * 1000 + 0.5))
+    eq(e.avgN, 2); eq(e.avgSince, 0); eq(e.avgT, 7 * DAY)
+end)
+
+test("trend: scans minutes apart barely move the average", function()
+    local db = {}
+    scan(db, 1, 1000, 0)
+    local e = scan(db, 1, 5000, 60)
+    assert(e.avg <= 1001, "avg moved to " .. e.avg)
+end)
+
+test("trend: arrow needs 3 readings over a day", function()
+    local db = {}
+    scan(db, 1, 1000, 0)
+    scan(db, 1, 1000, 3600)
+    local e = scan(db, 1, 1500, 7200)         -- 3 readings but only 2 hours
+    eq(P.Trend(e), nil)
+    e = scan(db, 1, 1500, DAY)
+    local d, dir = P.Trend(e)
+    assert(d and d > 0.4, tostring(d)); eq(dir, "up")
+end)
+
+test("trend: down, and small moves give a delta but no arrow", function()
+    local db = {}
+    scan(db, 1, 1000, 0); scan(db, 1, 1000, DAY)
+    local e = scan(db, 1, 700, 2 * DAY)
+    local d, dir = P.Trend(e)
+    eq(math.floor(d * 100 + 0.5), -30); eq(dir, "down")
+    e = scan(db, 2, 1000, 0); scan(db, 2, 1000, DAY); e = scan(db, 2, 1030, 2 * DAY)
+    d, dir = P.Trend(e)
+    eq(math.floor(d * 100 + 0.5), 3); eq(dir, nil)
+end)
+
+test("trend: no-listings reading keeps the average; prune drops it with the entry", function()
+    local db = {}
+    scan(db, 1, 1000, 0); scan(db, 1, 1200, DAY)
+    local none = P.StoreNone(db, "R-A", 1, 2 * DAY, "scan")
+    eq(none.market, nil); eq(none.avgN, 2); eq(none.avgRef, 1000)
+    local e = scan(db, 1, 1500, 3 * DAY)
+    eq(e.avgN, 3); eq(e.avgSince, 0)
+    P.Prune(db, 3 * DAY + 15 * DAY, 14)
+    eq(P.Get(db, "R-A", 1), nil)
+end)
+
+test("trend: old entries without an average start fresh", function()
+    local db = { prices = { ["R-A"] = { [1] = { market = 900, low = 900, count = 1, qty = 1, t = 0 } } } }
+    local e = scan(db, 1, 1000, DAY)
+    eq(e.avg, 1000); eq(e.avgN, 1); eq(e.avgRef, nil)
+end)
+
+test("trend: Update (search path) folds the average too", function()
+    local db = {}
+    P.Update(db, "R-A", 5, { 100 }, 1, 0, "search")
+    local e = P.Update(db, "R-A", 5, { 200 }, 1, DAY, "search")
+    eq(e.avgRef, 100); eq(e.avgN, 2)
+end)
+
+test("trend: Evaluate exposes it and showTrend=false hides it", function()
+    local e = { market = 1300, t = 0, avgRef = 1000, avgN = 3, avgT = DAY, avgSince = 0 }
+    local r = P.Evaluate(e, 100, 1, DAY)
+    eq(r.trendDir, "up"); eq(math.floor(r.trend * 100 + 0.5), 30)
+    r = P.Evaluate(e, 100, 1, DAY, { showTrend = false })
+    eq(r.trendDir, nil); eq(r.trend, nil)
+end)
+
+test("trend: text", function()
+    eq(P.TrendText(0.22, "up"), "|cff4dff4d+22%|r")
+    eq(P.TrendText(-0.3, "down", true), "|cffff5959-30%|r vs 7d avg")
+    eq(P.TrendText(0.02, nil), "")
+    eq(P.TrendText(25, "up"), "|cff4dff4d+>999%|r")
+end)

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Price trend arrows.** Tooltips and the Sell Panel show how an item's latest price compares with its 7-day average, e.g. `1g 50s (+22% vs 7d avg)` with a green up or red down arrow. The average is kept per item and updated at every scan, weighted by time, so it costs one small set of numbers per item and no charts. Arrows appear once an item has 3 readings over at least a day, and only for moves of 5% or more (new options under "Price trend"). `/aa price` shows the average too.
+- **Ctrl-click the minimap button** to open AuctionAgent's settings.
+
 ## 1.0.4
 
 - First release on **CurseForge**. No changes in game.

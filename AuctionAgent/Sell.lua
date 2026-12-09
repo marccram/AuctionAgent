@@ -56,6 +56,7 @@ function S.BuildRow(g, entry, now, s, commodity, deposit)
     }
     local base = P.Evaluate(entry, g.vendor, listQty, now, s, deposit)
     row.state, row.age, row.stale = base.state, base.age, base.stale
+    row.trend, row.trendDir = base.trend, base.trendDir
     row.tooOld = P.TooOldToPost(row.t, now, s)
     if row.market then
         local dep = base.deposit or P.Deposit(g.vendor, listQty, s)

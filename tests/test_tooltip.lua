@@ -66,3 +66,14 @@ test("tooltip mode: compact only when Auctionator already has a price", function
     eq(T.ChooseMode({ tooltipMode = "compact" }, false), "compact")
     eq(T.ChooseMode(nil, true), "off")
 end)
+
+test("tooltip: trend is appended to the AH value line, or its own line in compact mode", function()
+    local entry = { market = 1300, t = 1000, avgRef = 1000, avgN = 3, avgT = 1000, avgSince = 1000 - 86400 }
+    local lines = T.BuildLines(eval(entry, 100, 1), "full")
+    assert(lines[1][2]:find("+30%", 1, true), lines[1][2])
+    assert(lines[1][2]:find("vs 7d avg", 1, true), lines[1][2])
+    lines = T.BuildLines(eval(entry, 100, 1), "compact")
+    eq(lines[1][1], "AH price trend")
+    lines = T.BuildLines(eval({ market = 1300, t = 1000 }, 100, 1), "full")
+    assert(not lines[1][2]:find("avg"), lines[1][2])
+end)
