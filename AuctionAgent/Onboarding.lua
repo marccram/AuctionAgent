@@ -69,12 +69,14 @@ function Ob.AskFullScan()
 end
 
 ---------------------------------------------------------------------------
--- Welcome window: three boxes side by side
+-- Welcome window: four boxes side by side
 ---------------------------------------------------------------------------
 
 local frame
 
-local BOX_W, BOX_H, BOX_GAP, MARGIN = 200, 226, 10, 18
+local BOXES, BOX_W, BOX_H, BOX_GAP, MARGIN = 4, 200, 226, 10, 18
+local TEXT_TOP = 102   -- box top to body text: icon ring, heading and gaps
+local boxes, texts = {}, {}
 
 local function box(parent, index, icon, heading, body)
     local b = CreateFrame("Frame", nil, parent, "BackdropTemplate")
@@ -111,11 +113,21 @@ local function box(parent, index, icon, heading, body)
     t:SetJustifyH("LEFT")
     t:SetJustifyV("TOP")
     t:SetText(body)
+    boxes[index], texts[index] = b, t
     return t
 end
 
+-- Grow every box (and the window) to the tallest body text, so no text spills out.
+local function fit()
+    local tallest = 0
+    for _, t in ipairs(texts) do tallest = math.max(tallest, t:GetStringHeight() or 0) end
+    local h = math.max(BOX_H, math.ceil(TEXT_TOP + tallest + 14))
+    for _, b in ipairs(boxes) do b:SetHeight(h) end
+    frame:SetHeight(84 + h + 66)
+end
+
 local function build()
-    local width = MARGIN * 2 + BOX_W * 3 + BOX_GAP * 2
+    local width = MARGIN * 2 + BOX_W * BOXES + BOX_GAP * (BOXES - 1)
     frame = CreateFrame("Frame", "AuctionAgentWelcome", UIParent, "BasicFrameTemplateWithInset")
     frame:SetSize(width, 84 + BOX_H + 66)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 100)
@@ -137,14 +149,21 @@ local function build()
     quick:SetTextColor(1, 0.82, 0)
     quick:SetText("AuctionAgent Quick Start")
 
-    box(frame, 1, "Interface\\Icons\\INV_Misc_Coin_01", "Get Latest Pricing",
-        "Open the Auction House and a scan starts automatically. The first time, a prompt offers a full "
-        .. "scan of the whole auction house. That scan loads prices for every item, so tooltips show the "
-        .. "AH value, margin and an auction-or-vendor hint while questing. Keep the window open until the progress bar finishes.")
+    box(frame, 1, "Interface\\Icons\\INV_Misc_Spyglass_03", "Get Latest Pricing",
+        "Open the Auction House. Until you have done one, it offers a |cffffd100full scan|r: that loads "
+        .. "prices for every item, so tooltips show the AH value, margin, 7-day trend and whether to "
+        .. "auction, vendor or disenchant it while you quest.\n\nAfter that, each visit rescans your bags. "
+        .. "Keep the AH open until the progress bar finishes.")
     frame.markText = box(frame, 2, "Interface\\Icons\\INV_Misc_Bag_08", "Mark Your Items", "")
-    box(frame, 3, "Interface\\Icons\\INV_Misc_Gear_01", "Check Settings",
-        "Type |cffffd100/aa|r to open the settings.\n\nCheck the default auction duration, pricing "
-        .. "strategy, alert options and more.\n\nThey are also under Game Menu > Options > AddOns > AuctionAgent.")
+    box(frame, 3, "Interface\\Icons\\INV_Misc_Coin_02", "Sell Your Items",
+        "|cffffd100At a vendor:|r press |cffffd100Sell marked|r below the merchant window to sell "
+        .. "every V item in one click.\n\n|cffffd100At the AH:|r open the Sell tab. The |cffffd100Sell Panel|r "
+        .. "beside it lists your items with suggested price and profit after the AH cut and deposit. "
+        .. "Click |cffffd100Post|r on a row, or post all marked or high-margin items at once.")
+    box(frame, 4, "Interface\\Icons\\INV_Misc_Gear_01", "Check Settings",
+        "Type |cffffd100/aa|r or Ctrl-click the minimap button to open the settings.\n\nCheck the default "
+        .. "auction duration, pricing strategy, auto-marking, alerts and more.\n\nThey are also under "
+        .. "Game Menu > Options > AddOns > AuctionAgent.")
 
     local open = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     open:SetSize(130, 24)
@@ -174,8 +193,10 @@ function Ob.ShowWelcome()
     end
     frame.markText:SetText(("|cffffd100%s|r on an item in your bags cycles its mark.\n\n"
         .. "|cffffd100AH|r (gold): auction it\n|cff4dff4dV|r (green): vendor it\nThird click: clear\n\n"
-        .. "At a vendor, press |cffffd100Sell marked|r. At the AH, press |cffffd100Post all marked|r.")
+        .. "Settings can also auto-mark greys and items worth auctioning (shown as |cff4dff4dV*|r and "
+        .. "|cffffd100AH*|r). Your own clicks always win.")
         :format(Ob.MarkHint(AA.settings)))
+    pcall(fit)
     frame:Show()
 end
 

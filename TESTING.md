@@ -14,7 +14,7 @@ Pure logic is covered by `luajit tests/run.lua`. Everything below needs the game
 ## 1. Load
 
 - [ ] Log in: no Lua errors, a one-line loaded message appears in chat.
-- [ ] First login on a fresh install shows the Quick Start window; `/aa welcome` shows it again.
+- [ ] First login on a fresh install shows the Quick Start window with four boxes (pricing, marks, selling, settings), no text spilling out of a box; `/aa welcome` shows it again.
 - [ ] `/aa` opens the options panel; it is also listed under Game Menu > Options > AddOns.
 
 ## 2. Auction House, Sell panel, scanning
