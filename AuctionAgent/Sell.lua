@@ -114,6 +114,7 @@ local KEYS = {
     qty = function(r) return r.count end,
     vendor = function(r) return r.vendor end,
     market = function(r) return r.market end,
+    trend = function(r) return r.trendDir and r.trend or nil end,   -- only arrows shown
     suggested = function(r) return r.suggested end,
     profit = function(r) return r.eval and r.eval.profitTotal end,
     margin = function(r) return r.eval and r.eval.margin end,
