@@ -41,6 +41,11 @@ P.DEFAULTS = {
     trendDays = 7,            -- time constant of the average, in days
     trendMinSamples = 3,      -- no arrow until the average has this many readings...
     trendMinSpan = 86400,     -- ...covering at least this many seconds
+    -- A reading this many times above or below the average is held out of it (a scan bug, a
+    -- troll listing or a one-off flood must not wreck a week of history). If prices stay that
+    -- far out for trendOutlierConfirm seconds, the move is real and the average restarts there.
+    trendOutlierRatio = 4,
+    trendOutlierConfirm = 86400,
 }
 
 local floor, ceil, max = math.floor, math.ceil, math.max
@@ -398,11 +403,14 @@ end
 --   avgT     time of the last reading folded in
 --   avgN     number of readings folded in
 --   avgSince time of the first reading
+--   avgHeld  set when the latest reading was held out of the average as an outlier
+--   heldSince time of the first reading in the current run of held-out readings
+--   heldDir  "up" | "down": which side of the average that run is on
 -- The weight of a new reading grows with the time since the previous one:
 -- 1 - exp(-dt / trendDays), so five scans in one evening barely move it, a scan after a week
 -- away counts heavily, and no fixed scan schedule is needed.
 
-local TREND_KEYS = { "avg", "avgRef", "avgT", "avgN", "avgSince" }
+local TREND_KEYS = { "avg", "avgRef", "avgT", "avgN", "avgSince", "heldSince", "heldDir" }
 
 local function copyTrend(from, to)
     for _, k in ipairs(TREND_KEYS) do to[k] = from[k] end
@@ -422,6 +430,22 @@ function P.FoldTrend(old, e, now, s)
         e.avg, e.avgT, e.avgN, e.avgSince = e.market, now, 1, now
         return e
     end
+    -- Outlier guard: hold a wildly different reading out of the average, unless readings on
+    -- the same side have kept coming for long enough that the price really moved.
+    local ratio = opt(s, "trendOutlierRatio")
+    local dir = (isNum(ratio) and ratio > 1)
+        and ((e.market > prev.avg * ratio and "up") or (e.market * ratio < prev.avg and "down")) or nil
+    if dir then
+        local since = (prev.heldDir == dir and isNum(prev.heldSince)) and prev.heldSince or now
+        if now - since < opt(s, "trendOutlierConfirm") then
+            copyTrend(prev, e)
+            e.avgHeld, e.heldSince, e.heldDir = true, since, dir
+            return e
+        end
+        -- Confirmed: start over from the new price level.
+        e.avg, e.avgT, e.avgN, e.avgSince = e.market, now, 1, now
+        return e
+    end
     local dt = max(0, now - prev.avgT)
     local tau = max(1, opt(s, "trendDays") * 86400)
     local w = 1 - math.exp(-dt / tau)
@@ -438,6 +462,7 @@ end
 -- trendThreshold), or nil while the average is too young to mean anything.
 function P.Trend(entry, s)
     if type(entry) ~= "table" or not isNum(entry.market) then return nil end
+    if entry.avgHeld then return nil end   -- held out as an outlier: no arrow for it
     local ref = entry.avgRef
     if not (isNum(ref) and ref > 0) then return nil end
     if not (isNum(entry.avgN) and entry.avgN >= opt(s, "trendMinSamples")) then return nil end

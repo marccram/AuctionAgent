@@ -478,6 +478,56 @@ test("trend: Evaluate exposes it and showTrend=false hides it", function()
     eq(r.trendDir, nil); eq(r.trend, nil)
 end)
 
+test("trend: a wildly low reading is held out of the average and gets no arrow", function()
+    local db = {}
+    scan(db, 1, 2180, 0); scan(db, 1, 2200, DAY); scan(db, 1, 2150, 2 * DAY)
+    local before = P.Get(db, "R-A", 1).avg
+    local e = scan(db, 1, 22, 3 * DAY)          -- the Small Silk Pack bug: 22c against ~21s
+    eq(e.market, 22)                            -- the reading itself is still stored
+    eq(e.avg, before); eq(e.avgN, 3); eq(e.avgHeld, true); eq(e.heldDir, "down")
+    eq(P.Trend(e), nil)
+    e = scan(db, 1, 2190, 3 * DAY + 3600)       -- next good reading folds in as normal
+    eq(e.avgHeld, nil); eq(e.heldSince, nil); eq(e.avgN, 4); eq(e.avgRef, before)
+end)
+
+test("trend: high outliers are held too; moves inside the ratio are not", function()
+    local db = {}
+    scan(db, 1, 1000, 0); scan(db, 1, 1000, DAY)
+    eq(scan(db, 1, 4100, 2 * DAY).avgHeld, true)
+    local db2 = {}
+    scan(db2, 1, 1000, 0); scan(db2, 1, 1000, DAY)
+    local e = scan(db2, 1, 3900, 2 * DAY)       -- under 4x: a real (big) move, counted
+    eq(e.avgHeld, nil); eq(e.avgN, 3)
+    local _, dir = P.Trend(e); eq(dir, "up")
+end)
+
+test("trend: a move that lasts a day restarts the average at the new price", function()
+    local db = {}
+    scan(db, 1, 1000, 0); scan(db, 1, 1000, DAY)
+    local e = scan(db, 1, 100, 2 * DAY)
+    eq(e.avgHeld, true); eq(e.heldSince, 2 * DAY)
+    P.StoreNone(db, "R-A", 1, 2 * DAY + 600, "scan")   -- a no-listings check keeps the run
+    e = scan(db, 1, 110, 2 * DAY + 3600)        -- still out, under a day: still held
+    eq(e.avgHeld, true); eq(e.heldSince, 2 * DAY); eq(e.avg, 1000)
+    e = scan(db, 1, 105, 3 * DAY)               -- a day later: the price really moved
+    eq(e.avgHeld, nil); eq(e.avg, 105); eq(e.avgN, 1); eq(e.avgSince, 3 * DAY); eq(e.avgRef, nil)
+end)
+
+test("trend: an outlier on the other side starts a new run", function()
+    local db = {}
+    scan(db, 1, 1000, 0); scan(db, 1, 1000, DAY)
+    scan(db, 1, 100, 2 * DAY)
+    local e = scan(db, 1, 9000, 3 * DAY)        -- a day later, but up instead of down
+    eq(e.avgHeld, true); eq(e.heldDir, "up"); eq(e.heldSince, 3 * DAY); eq(e.avg, 1000)
+end)
+
+test("trend: ratio 0 turns the guard off", function()
+    local db, s = {}, { trendOutlierRatio = 0 }
+    P.Store(db, "R-A", 1, { market = 1000, low = 1000, count = 1, qty = 1 }, 0, "scan", s)
+    local e = P.Store(db, "R-A", 1, { market = 10, low = 10, count = 1, qty = 1 }, DAY, "scan", s)
+    eq(e.avgHeld, nil); eq(e.avgN, 2)
+end)
+
 test("trend: text", function()
     eq(P.TrendText(0.22, "up"), "|cff4dff4d+22%|r")
     eq(P.TrendText(-0.3, "down", true), "|cffff5959-30%|r vs 7d avg")

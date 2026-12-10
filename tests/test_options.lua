@@ -72,7 +72,7 @@ test("reset internal: stale saved price constants are replaced, user options kep
                     depositLearned = { min = 1, rates = {} } }
     assert(P.Deposit(1027, 1, saved) ~= 205)   -- stale constants: wrong (1.0.2 showed 51c)
     local reset = O.ResetInternal(saved, P.DEFAULTS)
-    eq(table.concat(reset, ","), "depositRate,minDeposit,trendDays,trendMinSamples,trendMinSpan")  -- new constants are filled in too
+    eq(table.concat(reset, ","), "depositRate,minDeposit,trendDays,trendMinSamples,trendMinSpan,trendOutlierConfirm,trendOutlierRatio")  -- new constants are filled in too
     eq(saved.depositWeight, 0.5)               -- a real option: untouched
     eq(P.Deposit(1027, 1, saved), 205)         -- matches the AH's 2s 5c at 8 hours
     eq(#O.ResetInternal(saved, P.DEFAULTS), 0)
