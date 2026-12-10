@@ -260,6 +260,16 @@ local function onCommodity(itemID)
     if store(itemID, acc) then st.priced = st.priced + 1 end
 end
 
+-- Pure: fold one regular-item search row into an accumulator. buyoutAmount is the price of
+-- ONE item; quantity is how many identical auctions share that price (not a stack), so the
+-- price is never divided by it. (Dividing turned 97 Small Silk Packs at 22s into 22c each.)
+-- Rows with no buyout (bid only) are skipped.
+function S.AddItemRow(acc, r)
+    if type(r) ~= "table" then return end
+    local buyout, qty = C.SafeNumber(r.buyoutAmount), C.SafeNumber(r.quantity) or 1
+    if buyout and buyout > 0 and qty > 0 then acc:Add(buyout, qty) end
+end
+
 local function onItemResults(itemKey)
     local st = S.state
     local itemID = type(itemKey) == "table" and C.SafeNumber(itemKey.itemID)
@@ -270,10 +280,7 @@ local function onItemResults(itemKey)
     n = C.SafeNumber(n) or 0
     for i = 1, math.min(n, 300) do
         local ok, r = C.Call("C_AuctionHouse.GetItemSearchResultInfo", itemKey, i)
-        if ok and type(r) == "table" then
-            local buyout, qty = C.SafeNumber(r.buyoutAmount), C.SafeNumber(r.quantity) or 1
-            if buyout and buyout > 0 and qty > 0 then acc:Add(buyout / qty, qty) end
-        end
+        if ok then S.AddItemRow(acc, r) end
     end
     if store(itemID, acc) then st.priced = st.priced + 1 end
 end
