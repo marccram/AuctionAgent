@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Quick Start window** has a fourth box, **Sell Your Items**: one-click vendoring with Sell marked, and the Sell Panel at the Auction House with per-row Post and post-all buttons.
+- The other boxes are up to date: the full-scan prompt repeats until a full scan is done, tooltips also show the 7-day trend and disenchant hint, the vendor mark is green, auto-mark rules and their asterisk, and Ctrl-click on the minimap button for settings. The boxes grow to fit their text.
+
 ## 1.1.1
 
 - **Trend arrows look cleaner.** They're now proper triangles in the same green or red as the percentage, centred on the text instead of sitting high or low. In the Sell Panel the trend has its own **7d** column, so the arrows line up; click the header to sort by it.
