@@ -153,7 +153,8 @@ local function priceCmd(arg)
             local delta = P.Trend(entry, AA.settings)
             AA.Print(("  Trend: average %s from %d reading(s) since %s%s."):format(money(entry.avg),
                 entry.avgN or 0, P.AgeString(entry.avgSince, time()),
-                delta and (", latest is " .. ("%+d%%"):format(math.floor(delta * 100 + 0.5)) .. " vs the average before it")
+                entry.avgHeld and ", latest left out of it: too far from the average (counted if prices stay there for a day)"
+                    or delta and (", latest is " .. ("%+d%%"):format(math.floor(delta * 100 + 0.5)) .. " vs the average before it")
                     or " (too few readings for an arrow yet)"))
         end
     else
