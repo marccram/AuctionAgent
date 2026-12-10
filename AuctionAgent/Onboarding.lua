@@ -149,7 +149,7 @@ local function build()
     quick:SetTextColor(1, 0.82, 0)
     quick:SetText("AuctionAgent Quick Start")
 
-    box(frame, 1, "Interface\\Icons\\INV_Misc_Coin_01", "Get Latest Pricing",
+    box(frame, 1, "Interface\\Icons\\INV_Misc_Spyglass_03", "Get Latest Pricing",
         "Open the Auction House. Until you have done one, it offers a |cffffd100full scan|r: that loads "
         .. "prices for every item, so tooltips show the AH value, margin, 7-day trend and whether to "
         .. "auction, vendor or disenchant it while you quest.\n\nAfter that, each visit rescans your bags. "
