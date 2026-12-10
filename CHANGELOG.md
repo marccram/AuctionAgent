@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1
 
 - **Trend arrows look cleaner.** They're now proper triangles in the same green or red as the percentage, centred on the text instead of sitting high or low. In the Sell Panel the trend has its own **7d** column, so the arrows line up; click the header to sort by it.
 
