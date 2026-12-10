@@ -34,7 +34,7 @@ Made for the **WoW Forever** client.
 - **Auto-mark rules** (optional): greys marked for the vendor, items worth auctioning marked for the AH, and your own clicks always win
 - **Disenchant estimates**: "Disenchant it (est. Xg)" when the materials are worth more than auctioning or vendoring the item
 - **Price trend arrows**: how the latest price compares with the item's 7-day average (e.g. up 22%)
-- **Sell Panel** docked beside the Auction House: vendor price, market price, suggested price, profit, margin and data age for every sellable item, with one-click posting
+- **Sell Panel** docked beside the Auction House: vendor price, market price, 7-day trend, suggested price, profit, margin and data age for every sellable item, with one-click posting
 - **Real profit**: accounts for the 5% AH cut and the listing deposit (the exact deposit the server reports), so cheap items that would lose money on the AH are not recommended
 - **Marks**: Alt + left-click a bag item to mark it for the AH (gold) or the vendor (green), then sell or post everything marked in one click
 - **Quiet alerts** while questing: a minimap button and a thin gold bag border when a looted item is worth auctioning. Never in combat, no popups
@@ -97,7 +97,7 @@ Project ID 1858700 is in the TOC (`## X-Curse-Project-ID`). Pushing a version ta
 Forever file with `CHANGELOG.md` as the changelog, and attaches it to a GitHub release.
 
 1. Bump `## Version:` in the TOC and add a section to `CHANGELOG.md`; commit.
-2. `git tag v1.1.0` and `git push origin main v1.1.0`.
+2. `git tag v1.1.1` and `git push origin main v1.1.1`.
 
 The `CF_API_KEY` repository secret must hold a CurseForge API token
 (https://authors.curseforge.com/account/api-tokens). Without it the CurseForge upload is skipped.

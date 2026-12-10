@@ -7,7 +7,7 @@ It prices your bag items from the Auction House, shows the answer in item toolti
 - Item tooltips with AH value, margin, and a "Worth auctioning" or "Vendor it" hint
 - **Disenchant estimates**: what a green, blue or purple item should disenchant into at current AH prices, and "Disenchant it" when that beats auctioning and vendoring
 - Price trend arrows: how the latest price compares with the item's 7-day average (e.g. up 22%)
-- A **Sell Panel** docked beside the Auction House: vendor price, market price, suggested price, profit, margin and data age for every sellable item, with one-click posting
+- A **Sell Panel** docked beside the Auction House: vendor price, market price, 7-day trend, suggested price, profit, margin and data age for every sellable item, with one-click posting
 - **Profit that accounts for the AH cut and the listing deposit**, so cheap items that would lose money on the AH are not recommended
 - **Marks**: Alt + left-click a bag item to mark it for the AH or the vendor, then sell or post everything marked in one click
 - **Auto-mark rules** (optional): grey items marked for the vendor and items worth auctioning marked for the AH as they reach your bags; your own clicks always win
