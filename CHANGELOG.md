@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Trend arrows look cleaner.** They're now proper triangles in the same green or red as the percentage, centred on the text instead of sitting high or low. In the Sell Panel the trend has its own **7d** column, so the arrows line up; click the header to sort by it.
+
 ## 1.1.0
 
 - **Disenchant estimates** (options, Disenchanting; on for characters that know Disenchant):

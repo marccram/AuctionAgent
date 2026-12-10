@@ -14,7 +14,9 @@ local COLS = {
     { key = "name",      label = "Item",      w = 176 },
     { key = "qty",       label = "Qty",       w = 34 },
     { key = "vendor",    label = "Vendor",    w = 84 },
-    { key = "market",    label = "Market",    w = 120 },   -- room for the trend, e.g. "1g 50s ^22%"
+    { key = "market",    label = "Market",    w = 84 },
+    -- Trend vs the 7-day average in its own left-aligned column, so the arrows line up.
+    { key = "trend",     label = "7d",        w = 44, justify = "LEFT" },
     { key = "suggested", label = "Suggested", w = 90 },
     { key = "profit",    label = "Profit",    w = 92 },
     { key = "margin",    label = "Margin",    w = 52 },
@@ -88,7 +90,7 @@ local function createRow(parent, index)
             r.icon:SetPoint("LEFT", r, "LEFT", x, 0)
             r.cell.name = newFont(r, x + 22, col.w - 22)
         else
-            r.cell[col.key] = newFont(r, x, col.w, "RIGHT")
+            r.cell[col.key] = newFont(r, x + (col.justify == "LEFT" and 4 or 0), col.w, col.justify or "RIGHT")
         end
         x = x + col.w
     end
@@ -144,8 +146,8 @@ local function fillRow(r, row)
 
     if row.state == "ok" and row.eval then
         local tone = row.stale and DIM or WHITE
-        local trend = row.trendDir and (" " .. P.TrendText(row.trend, row.trendDir)) or ""
-        c.market:SetText(money(row.market) .. trend); setColor(c.market, tone)
+        c.market:SetText(money(row.market)); setColor(c.market, tone)
+        c.trend:SetText(row.trendDir and P.TrendText(row.trend, row.trendDir) or "")
         c.suggested:SetText(money(row.suggested))
         setColor(c.suggested, row.note == "floor" and ORANGE or tone)
         local pt = row.eval.profitTotal
@@ -157,6 +159,7 @@ local function fillRow(r, row)
     else
         local label = row.state == "nolistings" and "no listings" or "no data"
         c.market:SetText(label); setColor(c.market, DIM)
+        c.trend:SetText("")
         c.suggested:SetText(""); c.profit:SetText(""); c.margin:SetText("")
         c.age:SetText(row.age or ""); setColor(c.age, DIM)
         r.post:Disable()
@@ -294,8 +297,25 @@ local function create()
         h:SetPoint("TOPLEFT", f, "TOPLEFT", x, -64)
         h.key, h.label = col.key, col.label
         h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        h.text:SetAllPoints()
-        h.text:SetJustifyH(col.key == "name" and "LEFT" or "RIGHT")
+        if col.justify == "LEFT" then
+            -- Same inset as the cells below, so the header lines up with the arrows.
+            h.text:SetPoint("TOPLEFT", h, "TOPLEFT", 4, 0)
+            h.text:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT")
+        else
+            h.text:SetAllPoints()
+        end
+        h.text:SetJustifyH((col.key == "name" or col.justify == "LEFT") and "LEFT" or "RIGHT")
+        if col.key == "trend" then
+            h:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:SetText("Latest price vs its 7-day average")
+                local th = (AA.settings and AA.settings.trendThreshold) or P.DEFAULTS.trendThreshold
+                GameTooltip:AddLine(("Shown for moves of %d%% or more, once an item has readings over at least a day.")
+                    :format(math.floor(th * 100 + 0.5)), 1, 1, 1, true)
+                GameTooltip:Show()
+            end)
+            h:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end
         h.SetText = function(self, t) self.text:SetText(t) end
         h:SetScript("OnClick", function()
             if UI.sortKey == col.key then

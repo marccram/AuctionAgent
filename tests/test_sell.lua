@@ -77,6 +77,22 @@ test("sort: by name both directions", function()
     eq(rows[1].name, "Delta")
 end)
 
+test("sort: by trend, only rows with an arrow count", function()
+    local rows = sampleRows()
+    rows[1].trend, rows[1].trendDir = 0.30, "up"
+    rows[3].trend, rows[3].trendDir = -0.20, "down"
+    rows[4].trend, rows[4].trendDir = 0.02, nil   -- under the threshold: no arrow, sorts last
+    S.Sort(rows, "trend", true)
+    eq(rows[1].name, "Bravo"); eq(rows[2].name, "Charlie")
+    S.Sort(rows, "trend", false)
+    eq(rows[1].name, "Charlie"); eq(rows[2].name, "Bravo")
+end)
+
+test("trend icons: own centred textures, tinted to the text colours", function()
+    assert(P.TREND_ICON.up:find("AuctionAgent\\Media\\TrendUp:0:0:0:0:32:32:0:32:0:32:77:255:77", 1, true))
+    assert(P.TREND_ICON.down:find("AuctionAgent\\Media\\TrendDown:0:0:0:0:32:32:0:32:0:32:255:89:89", 1, true))
+end)
+
 test("sort: unknown key falls back to profit", function()
     local rows = sampleRows()
     S.Sort(rows, "nonsense", true)

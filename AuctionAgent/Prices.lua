@@ -453,10 +453,17 @@ function P.Trend(entry, s)
     return delta, dir
 end
 
--- Arrow textures (the font has no triangle glyphs). Size 0 = match the text height.
+-- Arrow textures (the font has no triangle glyphs): the addon's own white triangles
+-- (Media/, made by tools/make_trend_textures.py), square and centred in a 32x32 file,
+-- tinted to the same green/red as the text. Size 0 = a square the height of the text,
+-- no offset, so the arrow sits on the text's centre line.
+local function trendIcon(file, r, g, b)
+    return ("|TInterface\\AddOns\\AuctionAgent\\Media\\%s:0:0:0:0:32:32:0:32:0:32:%d:%d:%d|t")
+        :format(file, r, g, b)
+end
 P.TREND_ICON = {
-    up = "|TInterface\\Buttons\\Arrow-Up-Up:0:0:0:-2|t",
-    down = "|TInterface\\Buttons\\Arrow-Down-Up:0:0:0:2|t",
+    up = trendIcon("TrendUp", 0x4d, 0xff, 0x4d),
+    down = trendIcon("TrendDown", 0xff, 0x59, 0x59),
 }
 
 -- "22%" with a colored arrow, e.g. for "1g 50s (^22% vs 7d avg)". long adds " vs 7d avg".
