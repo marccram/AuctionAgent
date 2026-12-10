@@ -23,3 +23,26 @@ end)
 test("scanner progress: no scan, no info", function()
     eq(S.ProgressInfo(nil), nil)
 end)
+
+test("scanner: item search rows are priced per item, not divided by quantity", function()
+    local P = AA.Prices
+    local acc = P.NewAccumulator({})
+    -- Small Silk Pack, as the AH listed it: 22s x97 auctions, 21s80 x36, 38s x107
+    S.AddItemRow(acc, { buyoutAmount = 2200, quantity = 97 })
+    S.AddItemRow(acc, { buyoutAmount = 2180, quantity = 36 })
+    S.AddItemRow(acc, { buyoutAmount = 3800, quantity = 107 })
+    S.AddItemRow(acc, { buyoutAmount = 0, quantity = 5 })     -- bid only: skipped
+    S.AddItemRow(acc, nil)
+    local r = acc:Result()
+    eq(r.low, 2180)
+    eq(r.market, 2180)          -- the 10 cheapest units are all 21s80
+    eq(r.qty, 240)
+    eq(r.count, 3)
+end)
+
+test("scanner: item search row with no quantity counts as one", function()
+    local acc = AA.Prices.NewAccumulator({})
+    S.AddItemRow(acc, { buyoutAmount = 100 })
+    local r = acc:Result()
+    eq(r.market, 100); eq(r.qty, 1)
+end)

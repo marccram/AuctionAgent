@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed wrong prices for regular items listed many times at one price.** A bag scan divided the price of one item by the number of identical auctions at that price, so 97 Small Silk Packs at 22s each came out as 22c. Commodities (herbs, cloth, essences) were not affected. Run a bag scan at the Auction House to correct stored prices; the 7-day trend for these items will settle over the next few days.
+
 ## 1.1.1
 
 - **Trend arrows look cleaner.** They're now proper triangles in the same green or red as the percentage, centred on the text instead of sitting high or low. In the Sell Panel the trend has its own **7d** column, so the arrows line up; click the header to sort by it.
