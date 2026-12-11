@@ -44,9 +44,9 @@ Made for the **WoW Forever** client.
 
 ## Quick start
 
-1. **Get pricing.** Open the Auction House. The first time, AuctionAgent offers a full scan; keep the AH open until the progress bar turns green. After that, your bag items are re-priced each time the AH opens.
+1. **Get pricing.** Open the Auction House. Until you've done one, AuctionAgent offers a full scan each time the AH opens; keep the AH open until the progress bar turns green. After that, your bag items are re-priced each time the AH opens.
 2. **Mark your items.** Alt + left-click an item in your bags: `AH` means auction it, `V` means vendor it, a third click clears it. Or turn on the auto-mark rules in the options to have greys and newly looted items worth auctioning marked for you (shown as `V*` and `AH*`); tools such as fishing poles are never marked.
-3. **Sell.** At a vendor, press **Sell marked** below the merchant window. At the AH, open the Sell tab and use **Post all marked** or **Post all high-margin**.
+3. **Sell.** At a vendor, press **Sell marked** below the merchant window. At the AH, open the Sell tab: the Sell Panel beside it lists your items with suggested price and profit. Click **Post** on a row, or use **Post all marked** / **Post all high-margin**.
 4. **Tune it.** Type `/aa`, or Ctrl-click the minimap button, to open the options.
 
 ## How the numbers work
@@ -56,7 +56,7 @@ Made for the **WoW Forever** client.
 - An item is **worth auctioning** when margin is at least 50% *and* profit is at least 10 silver (both adjustable).
 - **Suggested price** never goes below the price that still beats vendoring by 5% after the cut and the deposit.
 - **Disenchant value** is the expected materials for the item's quality and item level, priced at the AH after the 5% cut. *Disenchant it* shows when that beats both auctioning and vendoring by the minimum profit. By default only characters that know Disenchant see it.
-- **Trend arrows** compare the latest price with a time-weighted 7-day average kept for each item. They appear once an item has 3 readings over at least a day, and only for moves of 5% or more.
+- **Trend arrows** compare the latest price with a time-weighted 7-day average kept for each item. They appear once an item has 3 readings over at least a day, and only for moves of 5% or more. A reading more than 4× off the average is left out of it, so one bad scan can't skew the trend; if prices stay there for a day, the average restarts at the new price.
 
 ## Commands
 
