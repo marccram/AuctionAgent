@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.2
 
 - **Price trend ignores freak readings.** A reading more than 4 times above or below an item's 7-day average is left out of the average and gets no arrow, so one bad scan or troll listing can't drag a week of history with it. If prices stay that far out for a day, the move is taken as real and the average starts again from the new price. `/aa price` says when the latest reading was left out.
 - **Fixed wrong prices for regular items listed many times at one price.** A bag scan divided the price of one item by the number of identical auctions at that price, so 97 Small Silk Packs at 22s each came out as 22c. Commodities (herbs, cloth, essences) were not affected. Run a bag scan at the Auction House to correct stored prices; the 7-day trend for these items will settle over the next few days.

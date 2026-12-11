@@ -97,7 +97,7 @@ Project ID 1858700 is in the TOC (`## X-Curse-Project-ID`). Pushing a version ta
 Forever file with `CHANGELOG.md` as the changelog, and attaches it to a GitHub release.
 
 1. Bump `## Version:` in the TOC and add a section to `CHANGELOG.md`; commit.
-2. `git tag v1.1.1` and `git push origin main v1.1.1`.
+2. `git tag v1.1.2` and `git push origin main v1.1.2`.
 
 The `CF_API_KEY` repository secret must hold a CurseForge API token
 (https://authors.curseforge.com/account/api-tokens). Without it the CurseForge upload is skipped.
