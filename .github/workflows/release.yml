@@ -1,7 +1,7 @@
 name: release
 
 # Pushing a version tag (v1.0.4) runs the tests, then packages the addon and uploads it
-# to CurseForge (project ID from the TOC) and to a GitHub release.
+# to CurseForge and Wago (project IDs from the TOC) and to a GitHub release.
 
 on:
   push:
@@ -26,4 +26,5 @@ jobs:
         uses: BigWigsMods/packager@v2
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}

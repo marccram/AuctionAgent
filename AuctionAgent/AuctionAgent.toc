@@ -8,6 +8,7 @@
 ## OptionalDeps: Auctionator, VendorPricePlus
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
 ## X-Curse-Project-ID: 1858700
+## X-Wago-ID: XKqE2XKy
 
 Locales\enUS.lua
 Compat.lua
