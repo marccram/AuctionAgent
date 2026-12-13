@@ -207,17 +207,39 @@ function S.PlanPost(row, s)
     }
 end
 
-local function locate(itemID)
-    for _, e in ipairs(AA.Bags.Enumerate()) do
-        if e.itemID == itemID and not e.bound and not e.locked then return e end
+-- Pure: the bag stack to post from. Returns the entry, or nil and why: "locked" (only locked
+-- stacks left) or "gone" (no tradable stack of it in the bags).
+function S.PickSlot(entries, itemID)
+    local locked
+    for _, e in ipairs(entries) do
+        if e.itemID == itemID and not e.bound then
+            if not e.locked then return e end
+            locked = true
+        end
     end
+    return nil, locked and "locked" or "gone"
+end
+
+S.LOCKED_MSG = "it is locked: it is on your cursor, in the Auction House's own sell slot, or still "
+    .. "being posted. Take it out of that slot (or wait a moment) and click Post again"
+
+-- The item held on the cursor, if it is this one: put it back so its stack unlocks.
+local function releaseCursor(itemID)
+    local ok, kind, id = pcall(GetCursorInfo)
+    if ok and kind == "item" and C.SafeNumber(id) == itemID then pcall(ClearCursor) return true end
+    return false
 end
 
 function S.Post(row)
     local plan, why = S.PlanPost(row, AA.settings)
     if not plan then return false, why end
-    local slot = locate(row.itemID)
-    if not slot then return false, "item not in bags" end
+    local slot, missing = S.PickSlot(AA.Bags.Enumerate(), row.itemID)
+    if not slot and missing == "locked" and releaseCursor(row.itemID) then
+        slot, missing = S.PickSlot(AA.Bags.Enumerate(), row.itemID)
+    end
+    if not slot then
+        return false, missing == "locked" and S.LOCKED_MSG or "it is no longer in your bags"
+    end
     local loc = ItemLocation:CreateFromBagAndSlot(slot.bag, slot.slot)
     local ok, err
     if plan.commodity then

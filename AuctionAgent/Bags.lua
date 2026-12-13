@@ -98,6 +98,8 @@ end
 
 -- Returns array of {itemID, link, name, quality, count, slots, eval}, sorted by estimated
 -- total profit descending (items without price data last). Includes only sellable items.
+-- A lock is momentary (item on the cursor, in the AH's own sell slot, mid-post), so a locked
+-- stack never hides an item: it would vanish from the Sell Panel and come back a moment later.
 function B.Summarize()
     local db, s = AA.db, AA.settings
     local realmKey = AA.RealmKey()
@@ -107,6 +109,7 @@ function B.Summarize()
         local g = byID[e.itemID]
         if not g then
             local ok, why = B.Sellable(e, db and db.ignore, nil)
+            if not ok and why == "locked" then ok = B.Sellable({ itemID = e.itemID, bound = e.bound }, db and db.ignore, nil) end
             if ok and C.GetItemClassID(e.itemID) == QUEST_CLASS then ok = false end
             if ok then
                 g = { itemID = e.itemID, link = e.link, name = e.name, quality = e.quality,
