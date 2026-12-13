@@ -46,3 +46,28 @@ test("scanner: item search row with no quantity counts as one", function()
     local r = acc:Result()
     eq(r.market, 100); eq(r.qty, 1)
 end)
+
+test("scanner: neutral AH is detected from the auctioneer's faction", function()
+    eq(S.IsNeutralFaction(true, nil), true)          -- goblin auctioneer (Gadgetzan etc.)
+    eq(S.IsNeutralFaction(true, "Neutral"), true)
+    eq(S.IsNeutralFaction(true, "Alliance"), false)
+    eq(S.IsNeutralFaction(true, "Horde"), false)
+    eq(S.IsNeutralFaction(false, nil), false)        -- no auctioneer unit: assume faction AH
+end)
+
+test("scanner: no scan starts at a neutral AH", function()
+    local called = false
+    local saved = _G.C_AuctionHouse
+    _G.C_AuctionHouse = { ReplicateItems = function() called = true end,
+                          GetNumReplicateItems = function() return 100 end }
+    local savedPrint = AA.Print
+    local msgs = {}
+    AA.Print = function(m) msgs[#msgs + 1] = m end
+    S.ahOpen, S.neutral, S.state = true, true, nil
+    S.StartFull(); S.StartCached(); S.StartBags()
+    S.ahOpen, S.neutral = false, false
+    _G.C_AuctionHouse, AA.Print = saved, savedPrint
+    eq(called, false)
+    eq(S.state, nil)
+    assert(msgs[1] and msgs[1]:find("neutral", 1, true), tostring(msgs[1]))
+end)

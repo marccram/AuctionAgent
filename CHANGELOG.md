@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **No scanning at neutral Auction Houses** (Gadgetzan, Booty Bay, Everlook). Their prices differ from your faction's Auction House and were mixed into the same estimates. Scans, the automatic scan and the full-scan prompt are skipped there, with a chat note saying why, and deposits read there no longer change the learned deposit rates.
+
 ## 1.1.2
 
 - **Price trend ignores freak readings.** A reading more than 4 times above or below an item's 7-day average is left out of the average and gets no arrow, so one bad scan or troll listing can't drag a week of history with it. If prices stay that far out for a day, the move is taken as real and the average starts again from the new price. `/aa price` says when the latest reading was left out.
