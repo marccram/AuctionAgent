@@ -184,3 +184,24 @@ test("sell: post all high-margin skips items worth more disenchanted", function(
     local rows = S.HighMarginRows({ a, b })
     eq(#rows, 1); eq(rows[1].name, "Keep")
 end)
+
+test("sell: post picks an unlocked stack when another is locked", function()
+    local S = AA.Sell
+    local entries = {
+        { itemID = 13759, bag = 0, slot = 1, locked = true },    -- in the AH sell slot
+        { itemID = 13759, bag = 1, slot = 4 },
+        { itemID = 999, bag = 1, slot = 5 },
+    }
+    local e = S.PickSlot(entries, 13759)
+    eq(e.bag, 1); eq(e.slot, 4)
+end)
+
+test("sell: post says locked, not 'not in bags', when every stack is locked", function()
+    local S = AA.Sell
+    local e, why = S.PickSlot({ { itemID = 13759, bag = 0, slot = 1, locked = true } }, 13759)
+    eq(e, nil); eq(why, "locked")
+    e, why = S.PickSlot({ { itemID = 13759, bag = 0, slot = 1, bound = true } }, 13759)
+    eq(e, nil); eq(why, "gone")
+    e, why = S.PickSlot({}, 13759)
+    eq(e, nil); eq(why, "gone")
+end)

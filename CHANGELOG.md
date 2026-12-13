@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fixed "Could not post ...: item not in bags"** for items that were in your bags. Posting skipped any stack that was locked (in the Auction House's own sell slot, on your cursor, or still being posted), and said "not in bags" when that was the only stack. It now posts from an unlocked stack when there is one, puts the item back from your cursor, and otherwise says the item is locked and what to do. A locked stack also no longer hides the item from the Sell Panel for a moment.
 - **No scanning at neutral Auction Houses** (Gadgetzan, Booty Bay, Everlook). Their prices differ from your faction's Auction House and were mixed into the same estimates. There a small yellow bar says "Neutral AH. Scan paused." with a **Scan anyway** button if you want those prices regardless (lasts until you close the AH). Deposits read there no longer change the learned deposit rates.
 - **Fixed advice for items vendors won't buy** (enchanting shards and similar). The client reports a 1c sell price for them, so the tooltip said things like "Worth auctioning +579367%". The vendor price now comes from the Sell Price line the game shows in the item's tooltip, and the bag's "no sell price" flag always wins. These items now say **Worth auctioning (vendors won't buy)** with the profit, or **Vendors won't buy this** when the AH isn't worth it or has no data. They are never advised as "Vendor it", never auto-marked or sold as junk, and the Sell Panel shows "won't buy" as their vendor price. `/aa check` gains a test that such items read as having no vendor value.
 
