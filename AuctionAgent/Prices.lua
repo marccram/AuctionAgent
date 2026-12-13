@@ -195,6 +195,9 @@ end
 -- Returns true if the model changed.
 function P.LearnDeposit(s, vendor, qty, hours, actual)
     if type(s) ~= "table" or not isNum(actual) or actual < 0 or not isNum(hours) then return false end
+    -- No vendor value (vendors refuse the item): the server's deposit basis for it is unknown,
+    -- so the reading says nothing about the rate or the minimum.
+    if not isNum(vendor) or vendor <= 0 then return false end
     local l = learned(s)
     if not l then l = { v = LEARN_VERSION, rates = {} }; s.depositLearned = l end
     l.rates = type(l.rates) == "table" and l.rates or {}
@@ -250,10 +253,13 @@ end
 -- vendor is per-unit copper (or nil if not cached yet), qty is the stack size.
 -- state: "nodata" (never scanned) | "nolistings" | "ok"
 -- rec: "auction" | "vendor" | nil (marginal)
+-- noVendor: vendor price is 0, i.e. vendors will not buy the item. Never "vendor" then; the
+-- margin is math.huge, which UIs must not show as a percentage.
 -- deposit (optional): the exact deposit for this listing, read from the AH; else estimated.
 function P.Evaluate(entry, vendor, qty, now, s, deposit)
     qty = (isNum(qty) and qty >= 1) and qty or 1
     local r = { vendor = vendor, qty = qty }
+    r.noVendor = isNum(vendor) and vendor <= 0 or nil
     if not entry then
         r.state = "nodata"
         return r

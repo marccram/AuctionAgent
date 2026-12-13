@@ -43,7 +43,7 @@ end
 
 local function pct(m)
     if m == nil then return "-" end
-    if m == math.huge then return "inf" end   -- vendor price 0: any sale is pure gain
+    if m == math.huge then return "-" end   -- vendors won't buy it: no margin to show
     return ("%+d%%"):format(math.floor(m * 100 + 0.5))
 end
 
@@ -142,7 +142,11 @@ local function fillRow(r, row)
     c.name:SetText(tag .. qualityHex(row.quality) .. row.name .. "|r")
     c.qty:SetText(row.count)
     setColor(c.qty, WHITE)
-    c.vendor:SetText(row.vendor and money(row.vendor) or "...")
+    if row.vendor == 0 then
+        c.vendor:SetText("won't buy"); setColor(c.vendor, ORANGE)
+    else
+        c.vendor:SetText(row.vendor and money(row.vendor) or "..."); setColor(c.vendor, WHITE)
+    end
 
     if row.state == "ok" and row.eval then
         local tone = row.stale and DIM or WHITE

@@ -60,5 +60,7 @@ test("alerts: message text", function()
     local m = A.Message({ link = "L", count = 3, market = 20000, vendor = 5000, margin = 2.5 })
     assert(m:find("L x3", 1, true), m)
     assert(m:find("+250%", 1, true), m)
-    assert(A.Message({ name = "N", count = 1, market = 100, vendor = 0, margin = math.huge }):find("no vendor value"))
+    local nv = A.Message({ name = "N", count = 1, market = 100, vendor = 0, margin = math.huge })
+    assert(nv:find("vendors won't buy", 1, true), nv)
+    assert(not nv:find("vendor)", 1, true) and not nv:find("%%"), nv)   -- no "0c vendor", no percentage
 end)

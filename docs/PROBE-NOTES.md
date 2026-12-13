@@ -17,7 +17,7 @@ Fill this in from the in-game probe, then adjust SPEC.md where reality differs.
 
 - TOC `## Interface: 16001` loads. `WOW_PROJECT_ID` = 18. The realm string combines region, connected realm and server type, plus faction. `GetAutoCompleteRealms` returned empty.
 - Present: all probed `C_AuctionHouse` functions (browse/search/replicate/post/deposit/commodity status/item key), `C_Container.*`, `C_Item.GetItemInfo`, `C_Item.IsBound`, `TooltipDataProcessor.AddTooltipPostCall`, `C_TooltipInfo.GetBagItem`, Settings canvas/vertical category APIs, secret-value helpers (`issecretvalue`, `issecrettable`, `canaccessvalue`, `hasanysecretvalues`, `C_Secrets`).
-- Missing: `C_Item.GetItemSellPrice`, global `GetItemInfo`, `C_AuctionHouse.GetAuctionHouseDuration`. **Vendor price = 11th return of `C_Item.GetItemInfo`** (Copper Rod 24c, Fishing Pole 4c, Oil of Olaf 3c).
+- Missing: `C_Item.GetItemSellPrice`, global `GetItemInfo`, `C_AuctionHouse.GetAuctionHouseDuration`. ~~Vendor price = 11th return of `C_Item.GetItemInfo`~~ (Copper Rod 24c, Fishing Pole 4c, Oil of Olaf 3c). **Superseded, see "Vendor price: items vendors refuse" below.**
 - Bag item info fields: `hasLoot, hasNoValue, hyperlink, iconFileID, isBound, isFiltered, isLocked, isReadable, itemID, itemName, quality, stackCount`. No secret values observed. Use `isBound` and `hasNoValue` for the sellable filter.
 - `ContainerFrameCombinedBags` is the active bag frame (shown at vendor and AH), `ContainerFrame1` is not. Bag border/mark overlays must support the combined bags frame.
 - `AuctionHouseFrame` is load-on-demand (nil until first opened). Children include `SellTab, ItemSellFrame, CommoditiesSellFrame, ItemSellList, CommoditiesSellList, AuctionsTab, BuyTab, BrowseResultsFrame`. Display modes: `Auctions, Buy, CommoditiesBuy, CommoditiesSell, ItemBuy, ItemSell, WoWTokenBuy, WoWTokenSell`. Dock the sell panel by hooking mode changes to `ItemSell`/`CommoditiesSell`.
@@ -65,9 +65,16 @@ Blizzard's Duration dropdown on this client shows **"8 Hours"**, so the shortest
 | Bulk/replicate scan available, throttle limits | |
 | Secret values seen on which returns | |
 | Bag item info fields (isBound? hyperlink? quality?) | |
-| Sell price source that works (GetItemSellPrice vs GetItemInfo[11]) | |
+| Sell price source that works (GetItemSellPrice vs GetItemInfo[11]) | Neither alone: tooltip Sell Price line (type 11), bag `hasNoValue` wins (2026-12-13) |
 | PostItem/PostCommodity: one per click, or batchable | (needs a manual test, not covered by the probe) |
 | UseContainerItem at merchant, batch OK | (needs a manual test) |
 | AH cut and deposit formula | |
 | Common bag addons on Forever | |
 | Auctionator / VendorPricePlus tooltip behavior | |
+
+### Vendor price: items vendors refuse (probe 2026-12-13)
+
+`C_Item.GetItemInfo`'s sellPrice is wrong for items vendors refuse. Large Glimmering Shard (11084) returns sellPrice **1** (returns 11-17: `1 7 12 0 0 nil true`), but its bag slot has `hasNoValue = true` and `C_TooltipInfo.GetItemByID(11084)` has no Sell Price line (lines: type 22 name, type 0 "Crafting Reagent"). Nightcrawlers (6530) has a **type 11** line with `price = 25`, its real vendor price. The tooltip showed "Worth auctioning +579367%" because the margin divided by that fake 1c.
+
+The vendor price now comes from the tooltip's Sell Price line (`Enum.TooltipDataLineType.SellPrice`, 11 here): no line means 0, i.e. vendors won't buy it. The bag's `hasNoValue` forces 0 too, and GetItemInfo is only a fallback when the tooltip API is missing. The server still bases these items' deposit on the hidden 1c (shard x3 at 24h: 1c), so deposit readings for them are not learned from.
+

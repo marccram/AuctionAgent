@@ -86,3 +86,13 @@ test("evaluate: stale flag after 24h", function()
     eq(P.Evaluate({ market = 5, t = 0 }, 1, 1, 86401).stale, true)
     eq(P.Evaluate({ market = 5, t = 0 }, 1, 1, 100).stale, false)
 end)
+
+test("bags: hasNoValue forces vendor price 0 whatever the item API says", function()
+    local savedItem, savedTip = _G.C_Item, _G.C_TooltipInfo
+    _G.C_Item = { GetItemInfo = function() return "Shard", nil, nil, nil, nil, nil, nil, nil, nil, nil, 1 end }
+    _G.C_TooltipInfo = nil   -- no tooltip API: GetItemInfo alone would say 1c
+    local v = AA.Bags.VendorPrice(990011, nil, true)
+    local again = AA.Bags.VendorPrice(990011)          -- cached as 0 for tooltips elsewhere
+    _G.C_Item, _G.C_TooltipInfo = savedItem, savedTip
+    eq(v, 0); eq(again, 0)
+end)

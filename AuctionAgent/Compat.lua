@@ -52,9 +52,50 @@ function C.Call(path, ...)
     return pcall(f, ...)
 end
 
--- Vendor sell price per unit in copper, or nil if unknown/unavailable.
+local SELL_PRICE_LINE = 11   -- Enum.TooltipDataLineType.SellPrice on the Forever client
+
+-- Item ID from an ID or an item link/string, or nil.
+local function itemIDOf(item)
+    if type(item) == "number" then return C.SafeNumber(item) end
+    local s = C.SafeString(item)
+    return s and tonumber(s:match("item:(%d+)")) or nil
+end
+
+-- Pure: the per-unit vendor price a tooltip data table shows. Returns the Sell Price line's
+-- price, 0 when the tooltip has lines but no Sell Price line (vendors will not buy the item),
+-- or nil when there is no usable data.
+function C.SellPriceFromTooltipData(data, sellType)
+    if type(data) ~= "table" or type(data.lines) ~= "table" or #data.lines == 0 then return nil end
+    for _, line in ipairs(data.lines) do
+        if type(line) == "table" and line.type == sellType then
+            return C.SafeNumber(line.price) or 0
+        end
+    end
+    return 0
+end
+
+-- The vendor price the game itself shows: the Sell Price line of the item's tooltip.
+-- C_Item.GetItemInfo's sellPrice cannot be trusted on this client: items vendors refuse
+-- (Large Glimmering Shard) report 1c there, but their tooltip has no Sell Price line and
+-- their bag slot says hasNoValue. Returns copper per unit, 0 = vendors will not buy it,
+-- nil = not available (item not cached yet, or no tooltip API).
+function C.TooltipSellPrice(item)
+    local id = itemIDOf(item)
+    if not id then return nil end
+    -- Absence of the line only means something once the item's data is loaded.
+    local okI, name = C.Call("C_Item.GetItemInfo", id)
+    if not okI or C.SafeString(name) == nil then return nil end
+    local okD, data = C.Call("C_TooltipInfo.GetItemByID", id)
+    if not okD then return nil end
+    local sellType = C.SafeNumber(C.Resolve("Enum.TooltipDataLineType.SellPrice")) or SELL_PRICE_LINE
+    return C.SellPriceFromTooltipData(data, sellType)
+end
+
+-- Vendor sell price per unit in copper (0 = vendors will not buy it), or nil if unknown.
 -- Item info is async: nil can also mean "not cached yet".
 function C.GetVendorPrice(item)
+    local tip = C.TooltipSellPrice(item)
+    if tip ~= nil then return tip end
     local ok, price = C.Call("C_Item.GetItemSellPrice", item)
     if ok then
         price = C.SafeNumber(price)

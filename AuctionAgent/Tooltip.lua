@@ -14,7 +14,7 @@ local function coin(copper)
 end
 
 local function pct(margin)
-    if margin == math.huge then return "no vendor value" end
+    if margin == math.huge then return "vendors won't buy" end
     return ("%+d%%"):format(math.floor(margin * 100 + 0.5))
 end
 
@@ -68,15 +68,21 @@ function T.BuildLines(eval, mode, bound, de)
         end
         return false
     end
+    -- Vendors refuse it: say so wherever there is no auction advice, so it is never sold off.
+    local function addNoVendor()
+        if eval.noVendor and not bound then
+            lines[#lines + 1] = { L["NO_VENDOR"], nil, 1, 0.5, 0.25 }
+        end
+    end
     if eval.state == "nodata" then
         if mode == "full" then lines[#lines + 1] = { L["NO_DATA"], nil, 0.6, 0.6, 0.6 } end
-        addDisenchant()
+        if not addDisenchant() then addNoVendor() end
         return lines
     end
     local dim = eval.stale and 0.6 or 1
     if eval.state == "nolistings" then
         if mode == "full" then lines[#lines + 1] = { L["NO_LISTINGS"] .. " (" .. eval.age .. ")", nil, 0.6, 0.6, 0.6 } end
-        addDisenchant()
+        if not addDisenchant() then addNoVendor() end
         return lines
     end
     if mode == "full" then
@@ -96,9 +102,16 @@ function T.BuildLines(eval, mode, bound, de)
         lines[#lines + 1] = { "Est. deposit (counted in profit)", coin(eval.deposit), 0.7, 0.7, 0.7 }
     end
     if addDisenchant() then return lines end
-    if eval.rec == "auction" then
+    if eval.rec == "auction" and eval.noVendor then
+        -- No vendor to compare with, so no percentage: the AH take is the whole value.
+        lines[#lines + 1] = { "Worth auctioning (vendors won't buy)", "+" .. coin(eval.profit) .. " ea", 0.3, 1, 0.3 }
+    elseif eval.rec == "auction" then
         local detail = eval.margin and pct(eval.margin) or ""
         lines[#lines + 1] = { "Worth auctioning " .. detail, "+" .. coin(eval.profit) .. " ea", 0.3, 1, 0.3 }
+    elseif eval.noVendor then
+        -- Not worth listing by the thresholds, and no vendor either: say what it would net.
+        lines[#lines + 1] = { L["NO_VENDOR"], eval.profit and eval.profit > 0
+            and ("AH +" .. coin(eval.profit) .. " ea") or nil, 1, 0.5, 0.25 }
     elseif eval.rec == "vendor" then
         lines[#lines + 1] = { "Vendor it", nil, 0.75, 0.75, 0.75 }
     elseif mode == "compact" and eval.margin then
@@ -108,17 +121,17 @@ function T.BuildLines(eval, mode, bound, de)
 end
 
 local function stackAndBound(tooltip)
-    local ok, count, bound = pcall(function()
+    local ok, count, bound, noValue = pcall(function()
         local owner = tooltip:GetOwner()
         if owner and owner.GetBagID and owner.GetID then
             local info = C_Container.GetContainerItemInfo(owner:GetBagID(), owner:GetID())
             if type(info) == "table" then
-                return C.SafeNumber(info.stackCount) or 1, info.isBound == true
+                return C.SafeNumber(info.stackCount) or 1, info.isBound == true, info.hasNoValue == true
             end
         end
     end)
-    if ok then return count or 1, bound or false end
-    return 1, false
+    if ok then return count or 1, bound or false, noValue or false end
+    return 1, false, false
 end
 
 local function onTooltip(tooltip, data)
@@ -127,9 +140,9 @@ local function onTooltip(tooltip, data)
         if not id then return end
         local mode = T.EffectiveMode(id)
         if mode == "off" or not AA.db then return end
-        local qty, bound = stackAndBound(tooltip)
+        local qty, bound, noValue = stackAndBound(tooltip)
         local entry = P.Get(AA.db, AA.RealmKey(), id)
-        local eval = P.Evaluate(entry, AA.Bags.VendorPrice(id, data.hyperlink), qty, time(), AA.settings)
+        local eval = P.Evaluate(entry, AA.Bags.VendorPrice(id, data.hyperlink, noValue), qty, time(), AA.settings)
         local de = AA.Disenchant and AA.Disenchant.ForItem(data.hyperlink or id, eval, bound)
         for _, l in ipairs(T.BuildLines(eval, mode, bound, de)) do
             if l[2] then

@@ -24,6 +24,7 @@ Pure logic is covered by `luajit tests/run.lua`. Everything below needs the game
 - [ ] While a scan runs, a bar under the AH shows progress (elapsed time while waiting for the server, then a percentage) and says to keep the AH open; it turns green with "you can close the Auction House" when done, and red with a reason if the scan fails or times out. Closing the AH mid-scan cancels it with a chat message.
 - [ ] With the AH open, `/aa scan bags` prices the bag items without a throttle error.
 - [ ] On the Sell tab the Sell Panel docks beside the AH and lists all sellable items with vendor, market, suggested price, profit, margin, age.
+- [ ] Items vendors won't buy (e.g. Large Glimmering Shard): the tooltip says "Worth auctioning (vendors won't buy)" or "Vendors won't buy this", never a percentage or "Vendor it"; the Sell Panel's Vendor column says "won't buy"; `/aa check` shows `no-vendor-value ok`. A normal item (Nightcrawlers) still shows its vendor price (25c).
 - [ ] Sorting by clicking headers, the filter box, "High margin only" and "Marked only" work.
 - [ ] Post on a cheap commodity (e.g. cloth): the Auctions tab shows the right quantity, per-unit price and duration; the deposit matches the Sell tab's estimate.
 - [ ] Post on a non-commodity (e.g. gear): one item, buyout equals the suggested price.

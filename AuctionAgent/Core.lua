@@ -115,6 +115,7 @@ end
 local P = AA.Prices
 
 local function money(c) return c and P.FormatMoney(c) or "?" end
+local function vendorMoney(c) return c == 0 and "won't buy" or money(c) end
 
 local function listCmd()
     if AA.Alerts then AA.Alerts.Clear() end   -- looking at the list counts as seeing the alerts
@@ -127,11 +128,11 @@ local function listCmd()
         local label = g.link or g.name or ("item " .. g.itemID)
         if e.state == "ok" then
             AA.Print(("  %s x%d  AH %s ea  vendor %s  %s  (%s)%s"):format(label, g.count, money(e.market),
-                money(g.vendor), e.profitTotal and ("profit " .. money(e.profitTotal)) or "profit ?", e.age,
+                vendorMoney(g.vendor), e.profitTotal and ("profit " .. money(e.profitTotal)) or "profit ?", e.age,
                 e.rec == "auction" and "  [AUCTION]" or (e.rec == "vendor" and "  [vendor]" or "")))
         else
             AA.Print(("  %s x%d  %s  vendor %s"):format(label, g.count,
-                e.state == "nolistings" and "no listings" or "no AH data", money(g.vendor)))
+                e.state == "nolistings" and "no listings" or "no AH data", vendorMoney(g.vendor)))
         end
     end
 end
@@ -147,7 +148,7 @@ local function priceCmd(arg)
     if e.state == "ok" then
         AA.Print(("Item %d: market %s, lowest %s, %d listings / %d units (%s, via %s). Vendor %s. Margin %s.")
             :format(id, money(e.market), money(e.low), entry.count or 0, entry.qty or 0, e.age,
-                entry.source or "?", money(vendor), e.margin and (e.margin == math.huge and "unbounded" or
+                entry.source or "?", vendorMoney(vendor), e.margin and (e.margin == math.huge and "n/a" or
                 ("%+d%%"):format(math.floor(e.margin * 100 + 0.5))) or "?"))
         if entry.avg then
             local delta = P.Trend(entry, AA.settings)
@@ -158,7 +159,7 @@ local function priceCmd(arg)
                     or " (too few readings for an arrow yet)"))
         end
     else
-        AA.Print(("Item %d: %s. Vendor %s."):format(id, e.state == "nolistings" and "no listings" or "no AH data", money(vendor)))
+        AA.Print(("Item %d: %s. Vendor %s."):format(id, e.state == "nolistings" and "no listings" or "no AH data", vendorMoney(vendor)))
     end
 end
 

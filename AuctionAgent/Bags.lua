@@ -67,9 +67,12 @@ end
 
 local vendorCache, pending = {}, {}
 
--- Per-unit vendor price in copper, or nil if the item is not cached yet.
--- A nil result triggers a load; ITEM_INFO_LOADED fires when it arrives.
-function B.VendorPrice(itemID, link)
+-- Per-unit vendor price in copper (0 = vendors will not buy it), or nil if the item is not
+-- cached yet. noValue: the bag slot's hasNoValue flag, when known; the game sets it for items
+-- vendors refuse, so it always wins. A nil result triggers a load; ITEM_INFO_LOADED fires
+-- when it arrives.
+function B.VendorPrice(itemID, link, noValue)
+    if noValue then vendorCache[itemID] = 0 return 0 end
     local v = vendorCache[itemID]
     if v ~= nil then return v end
     v = C.GetVendorPrice(link or itemID)
@@ -107,7 +110,7 @@ function B.Summarize()
             if ok and C.GetItemClassID(e.itemID) == QUEST_CLASS then ok = false end
             if ok then
                 g = { itemID = e.itemID, link = e.link, name = e.name, quality = e.quality,
-                      icon = e.icon, count = 0, slots = {} }
+                      icon = e.icon, count = 0, slots = {}, noValue = e.noValue }
                 byID[e.itemID] = g
                 list[#list + 1] = g
             else
@@ -116,11 +119,12 @@ function B.Summarize()
         end
         if g then
             g.count = g.count + e.count
+            g.noValue = g.noValue or e.noValue
             g.slots[#g.slots + 1] = { bag = e.bag, slot = e.slot, count = e.count }
         end
     end
     for _, g in ipairs(list) do
-        local vendor = B.VendorPrice(g.itemID, g.link)
+        local vendor = B.VendorPrice(g.itemID, g.link, g.noValue)
         g.vendor = vendor
         g.eval = P.Evaluate(P.Get(db, realmKey, g.itemID), vendor, g.count, now, s)
     end

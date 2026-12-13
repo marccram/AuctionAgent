@@ -32,6 +32,7 @@ K.REQUIRED_APIS = {
     "C_Item.GetItemInfo", "C_Item.GetItemInfoInstant", "C_Item.IsBound",
     "ItemLocation.CreateFromBagAndSlot",
     "TooltipDataProcessor.AddTooltipPostCall", "Enum.TooltipDataType.Item", "C_TooltipInfo.GetBagItem",
+    "C_TooltipInfo.GetItemByID",
     "Settings.RegisterCanvasLayoutCategory", "Settings.RegisterAddOnCategory", "Settings.OpenToCategory",
     "C_AddOns.IsAddOnLoaded", "C_AddOns.GetAddOnMetadata",
     "C_Timer.After", "C_Timer.NewTicker",
@@ -43,6 +44,7 @@ K.REQUIRED_APIS = {
 -- A change either way is worth knowing about (the addon may want to switch to it).
 K.OPTIONAL_APIS = {
     "C_Item.GetItemSellPrice", "C_AuctionHouse.GetAuctionHouseDuration", "GetItemInfo",
+    "Enum.TooltipDataLineType.SellPrice",
     "C_Item.GetItemNameByID",
     "issecretvalue", "issecrettable", "canaccessvalue", "hasanysecretvalues", "C_Secrets",
 }
@@ -327,12 +329,28 @@ probes[#probes + 1] = function(r, items)
     if tried == 0 then
         K.Add(r, "vendor-price", "SKIP", "no tradable items with vendor value in bags")
     elseif priced == 0 then
-        K.Add(r, "vendor-price", "FAIL", ("no vendor price for any of %d items (11th return of C_Item.GetItemInfo moved?)"):format(tried))
+        K.Add(r, "vendor-price", "FAIL", ("no vendor price for any of %d items (tooltip Sell Price line missing or moved?)"):format(tried))
     elseif #unpriced > 0 then
         K.Add(r, "vendor-price", "WARN", ("%d of %d items had no vendor price (uncached? run again): %s")
             :format(#unpriced, tried, table.concat(unpriced, ", ")))
     else
         K.Add(r, "vendor-price", "ok", ("vendor price read for %d items"):format(tried))
+    end
+    -- Items vendors refuse (hasNoValue) must read as 0, whatever C_Item.GetItemInfo claims.
+    local refused, leaked = 0, {}
+    for _, x in ipairs(items) do
+        local i = x.info
+        if i.hasNoValue and not i.isBound and C.SafeNumber(i.itemID) then
+            refused = refused + 1
+            local v = C.GetVendorPrice(i.itemID)
+            if v and v > 0 then leaked[#leaked + 1] = ("%s=%dc"):format(tostring(i.itemName or i.itemID), v) end
+        end
+    end
+    if #leaked > 0 then
+        K.Add(r, "no-vendor-value", "FAIL", ("%d of %d items vendors refuse still read a vendor price: %s")
+            :format(#leaked, refused, table.concat(leaked, ", ")))
+    elseif refused > 0 then
+        K.Add(r, "no-vendor-value", "ok", ("%d items vendors refuse read as no vendor value"):format(refused))
     end
     local x
     for _, y in ipairs(items) do if tradable(y) then x = y break end end
