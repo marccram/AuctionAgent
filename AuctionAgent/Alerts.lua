@@ -92,9 +92,12 @@ end
 -- "Name: ~Xg AH vs Yg vendor (+Z%)"
 function A.Message(e)
     local margin
-    if e.margin == math.huge then margin = "no vendor value"
-    elseif e.margin then margin = ("%+d%%"):format(math.floor(e.margin * 100 + 0.5)) end
-    return ("%s x%d: ~%s AH vs %s vendor%s"):format(e.link or e.name or ("item " .. tostring(e.itemID)),
+    local name = e.link or e.name or ("item " .. tostring(e.itemID))
+    if e.vendor == 0 or e.margin == math.huge then
+        return ("%s x%d: ~%s AH (vendors won't buy it)"):format(name, e.count or 1, P.FormatMoney(e.market or 0))
+    end
+    if e.margin then margin = ("%+d%%"):format(math.floor(e.margin * 100 + 0.5)) end
+    return ("%s x%d: ~%s AH vs %s vendor%s"):format(name,
         e.count or 1, P.FormatMoney(e.market or 0), P.FormatMoney(e.vendor or 0),
         margin and (" (" .. margin .. ")") or "")
 end

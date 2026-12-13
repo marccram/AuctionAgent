@@ -350,8 +350,17 @@ end)
 
 test("learn: an exact minimum reading also raises a too-low minimum", function()
     local s = { minDeposit = 1 }
-    eq(P.LearnDeposit(s, 0, 1, 8, 100), true)
+    eq(P.LearnDeposit(s, 1, 1, 8, 100), true)    -- raw floor(1 x 0.2) = 0, so 100 is the minimum
     eq(P.MinDeposit(s), 100)
+end)
+
+test("learn: readings on items vendors won't buy are ignored", function()
+    -- The server still bases their deposit on a hidden 1c sell price (100 shards at 24h = 60c),
+    -- so with vendor 0 a reading would wrongly set the minimum to 60c.
+    local s = { minDeposit = 1 }
+    eq(P.LearnDeposit(s, 0, 100, 24, 60), false)
+    eq(P.LearnDeposit(s, nil, 1, 8, 1), false)
+    eq(P.MinDeposit(s), 1)
 end)
 
 test("learn: models saved by 1.0.2 are discarded", function()

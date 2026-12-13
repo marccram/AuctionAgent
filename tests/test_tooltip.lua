@@ -105,3 +105,39 @@ test("tooltip: soulbound and no-data items still get a disenchant verdict", func
     lines = T.BuildLines(eval(nil, 10000), "full", true, { value = 5, beats = false })
     eq(lines[2][1], "Disenchant value (est.)")
 end)
+
+-- Large Glimmering Shard: 61s on the AH, vendors won't buy it. Was "Worth auctioning +579367%".
+test("tooltip: item vendors won't buy shows no percentage", function()
+    local e = eval({ market = 6100, t = 1000 }, 0, 3)
+    eq(e.noVendor, true)
+    eq(e.rec, "auction")
+    local lines = T.BuildLines(e, "full")
+    local last = lines[#lines]
+    eq(last[1], "Worth auctioning (vendors won't buy)")
+    for _, l in ipairs(lines) do assert(not l[1]:find("%%"), l[1]) end
+end)
+
+test("tooltip: cheap item vendors won't buy says so instead of Vendor it", function()
+    local e = eval({ market = 20, t = 1000 }, 0, 1)
+    eq(e.rec, nil)
+    local lines = T.BuildLines(e, "full")
+    eq(lines[#lines][1], "Vendors won't buy this")
+    for _, l in ipairs(lines) do assert(l[1] ~= "Vendor it", l[1]) end
+end)
+
+test("tooltip: no AH data on an item vendors won't buy still warns", function()
+    local lines = T.BuildLines(eval(nil, 0), "full")
+    eq(lines[#lines][1], "Vendors won't buy this")
+    lines = T.BuildLines(eval({ t = 1000 }, 0), "full")   -- no listings
+    eq(lines[#lines][1], "Vendors won't buy this")
+end)
+
+test("tooltip: vendor price not loaded is not treated as unsellable", function()
+    local e = eval({ market = 6100, t = 1000 }, nil, 1)
+    eq(e.noVendor, nil)
+    for _, l in ipairs(T.BuildLines(e, "full")) do assert(not l[1]:find("won't buy"), l[1]) end
+end)
+
+test("tooltip: soulbound item vendors won't buy gets no hint", function()
+    eq(#T.BuildLines(eval(nil, 0), "full", true), 1)   -- just "No AH data yet"
+end)
