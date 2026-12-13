@@ -69,5 +69,25 @@ test("scanner: no scan starts at a neutral AH", function()
     _G.C_AuctionHouse, AA.Print = saved, savedPrint
     eq(called, false)
     eq(S.state, nil)
-    assert(msgs[1] and msgs[1]:find("neutral", 1, true), tostring(msgs[1]))
+    eq(#msgs, 0)      -- no chat spam: the scan bar shows the notice
+end)
+
+test("scanner: Scan anyway at a neutral AH lifts the block until it closes", function()
+    local called = false
+    local saved = _G.C_AuctionHouse
+    _G.C_AuctionHouse = { ReplicateItems = function() called = true end }
+    local savedPrint, savedTimer = AA.Print, _G.C_Timer
+    AA.Print = function() end
+    _G.C_Timer = { After = function() end }
+    local savedSettings = AA.settings
+    AA.settings = { scanScope = "full" }
+    S.ahOpen, S.neutral, S.neutralAllowed, S.state = true, true, false, nil
+    eq(S.NeutralBlocked(), true)
+    S.ScanAnyway()
+    eq(S.NeutralBlocked(), false)
+    eq(called, true)
+    eq(S.state and S.state.kind, "full")
+    S.ahOpen, S.neutral, S.neutralAllowed, S.state = false, false, false, nil
+    AA.settings = savedSettings
+    _G.C_AuctionHouse, AA.Print, _G.C_Timer = saved, savedPrint, savedTimer
 end)

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **No scanning at neutral Auction Houses** (Gadgetzan, Booty Bay, Everlook). Their prices differ from your faction's Auction House and were mixed into the same estimates. Scans, the automatic scan and the full-scan prompt are skipped there, with a chat note saying why, and deposits read there no longer change the learned deposit rates.
+- **No scanning at neutral Auction Houses** (Gadgetzan, Booty Bay, Everlook). Their prices differ from your faction's Auction House and were mixed into the same estimates. There the scan bar turns yellow and says it isn't scanning, with a **Scan anyway** button if you want those prices regardless (lasts until you close the AH). Deposits read there no longer change the learned deposit rates.
 
 ## 1.1.2
 

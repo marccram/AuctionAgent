@@ -3,7 +3,8 @@ local ADDON, AA = ...
 -- Scan progress bar: sits above (default), over or under the Auction House window while a scan runs, so it is always
 -- clear that a scan is happening, how far along it is, and that the AH must stay open. When a
 -- scan ends it shows a green "done, you can close the AH" or a red failure message for a few
--- seconds. All UI work is under pcall.
+-- seconds. At a neutral AH it shows a yellow notice instead (no scan) with a "Scan anyway"
+-- button. All UI work is under pcall.
 
 local S = AA.Scanner
 local B = {}
@@ -13,6 +14,9 @@ local DONE_SECONDS, FAIL_SECONDS = 8, 14
 local RUNNING = { 0.2, 0.55, 0.95 }
 local GOOD = { 0.2, 0.7, 0.3 }
 local BAD = { 0.75, 0.22, 0.22 }
+local NEUTRAL = { 0.85, 0.7, 0.1 }
+local TEXT_WIDTH, TEXT_WIDTH_BUTTON = 460, 370
+B.NEUTRAL_TEXT = "Neutral Auction House: not scanned, so your faction's prices stay accurate."
 
 local bar, waitingSince
 
@@ -37,8 +41,24 @@ local function create()
 
     bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     bar.text:SetPoint("CENTER")
-    bar.text:SetWidth(460)
+    bar.text:SetWidth(TEXT_WIDTH)
     bar.text:SetWordWrap(false)
+
+    local b = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+    b:SetSize(86, 18)
+    b:SetPoint("RIGHT", -3, 0)
+    b:SetText("Scan anyway")
+    b:SetScript("OnClick", function() pcall(S.ScanAnyway) end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Scan anyway", 1, 1, 1)
+        GameTooltip:AddLine("Neutral Auction House prices differ from your faction's. Scanning here "
+            .. "mixes them into the same estimates, tooltips and Sell Panel suggestions.", nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:Hide()
+    bar.anyway = b
 
     local acc = 0
     bar:SetScript("OnUpdate", function(self, dt)
@@ -74,8 +94,12 @@ local function anchor()
     anchored = pos
 end
 
-local function paint(color, text, frac, indeterminate)
+local function paint(color, text, frac, indeterminate, button)
     anchor()
+    bar.anyway:SetShown(button and true or false)
+    bar.text:SetWidth(button and TEXT_WIDTH_BUTTON or TEXT_WIDTH)
+    bar.text:ClearAllPoints()
+    if button then bar.text:SetPoint("LEFT", 6, 0) else bar.text:SetPoint("CENTER") end
     bar:SetStatusBarColor(color[1], color[2], color[3], 0.9)
     bar:SetValue(frac or 1)
     bar.indeterminate = indeterminate
@@ -113,6 +137,9 @@ function B.Update()
     local r = B.result
     if r and now() < r.expires then
         paint(r.ok and GOOD or BAD, r.text, 1, false)
+    elseif S.NeutralBlocked() then
+        B.result = nil
+        paint(NEUTRAL, B.NEUTRAL_TEXT, 1, false, true)
     else
         B.result = nil
         bar:Hide()
@@ -124,6 +151,7 @@ AA.Register("SCAN_ENDED", function(ok, msg)
     B.result = { ok = ok, text = msg, expires = now() + (ok and DONE_SECONDS or FAIL_SECONDS) }
     pcall(B.Update)
 end)
+AA.Register("AH_SHOW", function() pcall(B.Update) end)
 AA.Register("AH_CLOSED", function()
     B.result = nil
     waitingSince = nil
