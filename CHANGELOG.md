@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.3
 
 - **Fixed "Could not post ...: item not in bags"** for items that were in your bags. Posting skipped any stack that was locked (in the Auction House's own sell slot, on your cursor, or still being posted), and said "not in bags" when that was the only stack. It now posts from an unlocked stack when there is one, puts the item back from your cursor, and otherwise says the item is locked and what to do. A locked stack also no longer hides the item from the Sell Panel for a moment.
 - **No scanning at neutral Auction Houses** (Gadgetzan, Booty Bay, Everlook). Their prices differ from your faction's Auction House and were mixed into the same estimates. There a small yellow bar says "Neutral AH. Scan paused." with a **Scan anyway** button if you want those prices regardless (lasts until you close the AH). Deposits read there no longer change the learned deposit rates.
