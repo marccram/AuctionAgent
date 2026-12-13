@@ -13,11 +13,42 @@ local CHUNK = 2000          -- replicate rows processed per frame
 local QUERY_TIMEOUT = 6     -- seconds to wait for one targeted query before skipping it
 
 S.ahOpen = false
+S.neutral = false   -- the open AH is a neutral (goblin) one: Gadgetzan, Booty Bay, Everlook
+S.neutralAllowed = false   -- the user chose "Scan anyway" at this neutral AH (until it closes)
 S.state = nil       -- { kind = "full"|"bags", phase = ..., done = n, total = n }
 
 local function say(msg) AA.Print(msg) end
 
 function S.IsBusy() return S.state ~= nil end
+
+-- Pure: is the auctioneer's faction that of a neutral AH? Faction AHs have Alliance or
+-- Horde auctioneers; the goblin ones (Gadgetzan, Booty Bay, Everlook) have neither. A
+-- missing auctioneer or an unreadable (secret) faction counts as not neutral, so a client
+-- change can never switch scanning off everywhere.
+function S.IsNeutralFaction(npcExists, faction)
+    if not npcExists or C.IsSecret(faction) then return false end
+    return faction ~= "Alliance" and faction ~= "Horde"
+end
+
+local function detectNeutral()
+    local okE, exists = pcall(UnitExists, "npc")
+    if not okE or C.IsSecret(exists) then return false end
+    local okF, faction = pcall(UnitFactionGroup, "npc")
+    if not okF then return false end
+    return S.IsNeutralFaction(exists and true or false, faction)
+end
+
+-- True while scans are held back because this is a neutral AH (the scan bar says so and
+-- offers "Scan anyway").
+function S.NeutralBlocked() return S.ahOpen and S.neutral and not S.neutralAllowed end
+
+-- Common checks before any scan; true when a scan may start.
+local function canStart()
+    if not S.ahOpen then say("Open the Auction House first.") return false end
+    if S.NeutralBlocked() then AA.Fire("SCAN_UPDATE") return false end   -- the scan bar explains it
+    if S.state then say("A scan is already running (" .. S.Status() .. ").") return false end
+    return true
+end
 
 -- Pure: text and fraction (0..1) for a scan state; fraction nil means "waiting, unknown length".
 function S.ProgressInfo(st)
@@ -149,8 +180,7 @@ end
 local WAIT_SECONDS = 120
 
 function S.StartFull()
-    if not S.ahOpen then say("Open the Auction House first.") return end
-    if S.state then say("A scan is already running (" .. S.Status() .. ").") return end
+    if not canStart() then return end
     local ok, err = C.Call("C_AuctionHouse.ReplicateItems")
     if not ok then say("Full scan unavailable: " .. tostring(err)) return end
     S.state = { kind = "full", phase = "waiting", done = 0, total = 0 }
@@ -172,11 +202,17 @@ end
 
 -- Price from whatever snapshot the client already holds (no server request).
 function S.StartCached()
-    if not S.ahOpen then say("Open the Auction House first.") return end
-    if S.state then say("A scan is already running (" .. S.Status() .. ").") return end
+    if not canStart() then return end
     if snapshotSize() <= 0 then say("No snapshot is loaded yet. Run /aa scan first.") return end
     S.state = { kind = "full", phase = "waiting", done = 0, total = 0 }
     beginProcessing(S.state)
+end
+
+-- "Scan anyway" at a neutral AH: allow scans until the AH closes, and run the usual scope.
+function S.ScanAnyway()
+    if not (S.ahOpen and S.neutral) then return end
+    S.neutralAllowed = true
+    if AA.settings and AA.settings.scanScope == "full" then S.StartFull() else S.StartBags() end
 end
 
 ---------------------------------------------------------------------------
@@ -225,8 +261,7 @@ local function sendNext()
 end
 
 function S.StartBags()
-    if not S.ahOpen then say("Open the Auction House first.") return end
-    if S.state then say("A scan is already running (" .. S.Status() .. ").") return end
+    if not canStart() then return end
     local queue, seen = {}, {}
     for _, g in ipairs(AA.Bags.Summarize()) do
         if not seen[g.itemID] then seen[g.itemID] = true; queue[#queue + 1] = g.itemID end
@@ -301,9 +336,11 @@ if CreateFrame then
         local ok, err = pcall(function()
             if event == "AUCTION_HOUSE_SHOW" then
                 S.ahOpen = true
+                S.neutral, S.neutralAllowed = detectNeutral(), false
                 AA.Fire("AH_SHOW")
                 C_Timer.After(0.5, function()
                     if not S.ahOpen then return end
+                    if S.NeutralBlocked() then update() return end   -- yellow notice on the scan bar
                     if AA.Onboarding and AA.Onboarding.WantsFullScan(AA.db) then
                         AA.Onboarding.AskFullScan()      -- first-run: offer a full scan instead
                     elseif AA.settings and AA.settings.autoScan then
@@ -312,6 +349,7 @@ if CreateFrame then
                 end)
             elseif event == "AUCTION_HOUSE_CLOSED" then
                 S.ahOpen = false
+                S.neutral, S.neutralAllowed = false, false
                 S.Cancel("the Auction House was closed. Keep it open until a scan finishes")
                 AA.Fire("AH_CLOSED")
             elseif event == "REPLICATE_ITEM_LIST_UPDATE" then

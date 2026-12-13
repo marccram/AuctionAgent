@@ -89,7 +89,8 @@ function S.ExactDeposit(g, commodity, s)
             ItemLocation:CreateFromBagAndSlot(slot.bag, slot.slot), dur, qty)
     end
     dep = ok and C.SafeNumber(dep) or nil
-    if dep then P.LearnDeposit(s, g.vendor, qty, hours, dep) end
+    -- A neutral AH charges its own (higher) deposit; do not learn faction rates from it.
+    if dep and not AA.Scanner.neutral then P.LearnDeposit(s, g.vendor, qty, hours, dep) end
     return dep
 end
 
