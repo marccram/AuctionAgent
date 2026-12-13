@@ -15,8 +15,10 @@ local RUNNING = { 0.2, 0.55, 0.95 }
 local GOOD = { 0.2, 0.7, 0.3 }
 local BAD = { 0.75, 0.22, 0.22 }
 local NEUTRAL = { 0.85, 0.7, 0.1 }
-local TEXT_WIDTH, TEXT_WIDTH_BUTTON = 460, 370
-B.NEUTRAL_TEXT = "Neutral Auction House: not scanned, so your faction's prices stay accurate."
+local WIDTH, TEXT_WIDTH = 470, 460
+-- Neutral notice is short and narrow so the bar does not cover the AH tabs.
+local NEUTRAL_WIDTH, NEUTRAL_TEXT_WIDTH = 240, 140
+B.NEUTRAL_TEXT = "Neutral AH. Scan paused."
 
 local bar, waitingSince
 
@@ -26,7 +28,7 @@ local function create()
     local ah = _G.AuctionHouseFrame
     if not ah then return nil end
     bar = CreateFrame("StatusBar", "AuctionAgentScanBar", ah)
-    bar:SetSize(470, 22)
+    bar:SetSize(WIDTH, 22)
     bar:SetFrameStrata("HIGH")
     bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
     bar:SetMinMaxValues(0, 1)
@@ -97,7 +99,8 @@ end
 local function paint(color, text, frac, indeterminate, button)
     anchor()
     bar.anyway:SetShown(button and true or false)
-    bar.text:SetWidth(button and TEXT_WIDTH_BUTTON or TEXT_WIDTH)
+    bar:SetWidth(button and NEUTRAL_WIDTH or WIDTH)
+    bar.text:SetWidth(button and NEUTRAL_TEXT_WIDTH or TEXT_WIDTH)
     bar.text:ClearAllPoints()
     if button then bar.text:SetPoint("LEFT", 6, 0) else bar.text:SetPoint("CENTER") end
     bar:SetStatusBarColor(color[1], color[2], color[3], 0.9)
