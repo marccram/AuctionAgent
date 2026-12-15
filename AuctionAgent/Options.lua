@@ -138,7 +138,7 @@ O.SCHEMA = {
     { key = "autoMarkVendorMax", type = "money", min = 0, max = 100000000, label = "Auto Vendor mark only below",
       tip = "The grey-item rule skips stacks worth more than this at a vendor. 0 = no limit." },
     { key = "autoSellMarked", type = "bool", label = "Sell vendor-marked items when a vendor opens",
-      tip = "Off by default. On: no click needed, marked items sell as soon as you open a vendor." },
+      tip = "Off by default. On: no click needed, marked items sell as soon as you open a vendor. That includes greys marked by the auto-mark rule above." },
 
     { section = "Posting" },
     { key = "batchPost", type = "bool", label = "Experimental: post a whole queue from one click",

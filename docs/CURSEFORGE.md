@@ -31,7 +31,7 @@ Made for the **WoW Forever** client.
 ## Features
 
 - **Tooltips** with AH value, margin, and a *Worth auctioning* or *Vendor it* hint
-- **Auto-mark rules** (optional): greys marked for the vendor, items worth auctioning marked for the AH, and your own clicks always win
+- **Auto-mark rules** (on by default, can be turned off): greys marked for the vendor, items worth auctioning marked for the AH, and your own clicks always win
 - **Disenchant estimates**: "Disenchant it (est. Xg)" when the materials are worth more than auctioning or vendoring the item
 - **Price trend arrows**: how the latest price compares with the item's 7-day average (e.g. up 22%)
 - **Sell Panel** docked beside the Auction House: vendor price, market price, 7-day trend, suggested price, profit, margin and data age for every sellable item, with one-click posting
@@ -45,7 +45,7 @@ Made for the **WoW Forever** client.
 ## Quick start
 
 1. **Get pricing.** Open the Auction House. Until you've done one, AuctionAgent offers a full scan each time the AH opens; keep the AH open until the progress bar turns green. After that, your bag items are re-priced each time the AH opens.
-2. **Mark your items.** Alt + left-click an item in your bags: `AH` means auction it, `V` means vendor it, a third click clears it. Or turn on the auto-mark rules in the options to have greys and newly looted items worth auctioning marked for you (shown as `V*` and `AH*`); tools such as fishing poles are never marked.
+2. **Mark your items.** Alt + left-click an item in your bags: `AH` means auction it, `V` means vendor it, a third click clears it. Greys and newly looted items worth auctioning are marked for you (shown as `V*` and `AH*`; can be turned off in the options), and nothing sells or posts until you click; tools such as fishing poles are never marked.
 3. **Sell.** At a vendor, press **Sell marked** below the merchant window. At the AH, open the Sell tab: the Sell Panel beside it lists your items with suggested price and profit. Click **Post** on a row, or use **Post all marked** / **Post all high-margin**.
 4. **Tune it.** Type `/aa`, or Ctrl-click the minimap button, to open the options.
 
