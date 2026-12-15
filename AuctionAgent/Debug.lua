@@ -53,7 +53,7 @@ local FUNCS = {
     "C_AuctionHouse.SendBrowseQuery", "C_AuctionHouse.SendSearchQuery",
     "C_AuctionHouse.ReplicateItems", "C_AuctionHouse.GetNumReplicateItems",
     "C_AuctionHouse.GetReplicateItemInfo", "C_AuctionHouse.GetReplicateItemLink",
-    "C_AuctionHouse.GetBrowseResults", "C_AuctionHouse.HasFullBrowseResults",
+    "C_AuctionHouse.SearchForItemKeys", "C_AuctionHouse.GetBrowseResults", "C_AuctionHouse.HasFullBrowseResults",
     "C_AuctionHouse.GetNumCommoditySearchResults", "C_AuctionHouse.GetCommoditySearchResultInfo",
     "C_AuctionHouse.GetCommoditySearchResultsQuantity",
     "C_AuctionHouse.GetNumItemSearchResults", "C_AuctionHouse.GetItemSearchResultInfo",
@@ -244,6 +244,19 @@ local function dumpReplicate()
     end
 end
 
+local function dumpBrowse()
+    local ok, rows = C.Call("C_AuctionHouse.GetBrowseResults")
+    local _, full = C.Call("C_AuctionHouse.HasFullBrowseResults")
+    log("  browse ok=%s rows=%s full=%s", tostring(ok), type(rows) == "table" and #rows or describe(rows), describe(full))
+    if not ok or type(rows) ~= "table" then return end
+    for i, r in ipairs(rows) do
+        if i > 100 then break end
+        local key = type(r.itemKey) == "table" and r.itemKey or {}
+        log("  %d: itemID=%s itemLevel=%s suffix=%s minPrice=%s totalQuantity=%s", i, describe(key.itemID),
+            describe(key.itemLevel), describe(key.itemSuffix), describe(r.minPrice), describe(r.totalQuantity))
+    end
+end
+
 local evFrame
 local function onEvent(_, event, ...)
     local args = {}
@@ -255,6 +268,8 @@ local function onEvent(_, event, ...)
         pcall(dumpItemResults, (...))
     elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
         pcall(dumpReplicate)
+    elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then
+        pcall(dumpBrowse)
     end
 end
 
@@ -314,6 +329,30 @@ local function queryCmd(arg)
     local ok, err = C.Call("C_AuctionHouse.SendSearchQuery", key, {}, true)
     log("SendSearchQuery -> ok=%s %s (results arrive via events; run /aa debug copy)", tostring(ok), ok and "" or tostring(err))
     AA.Print("Query sent. Wait a moment, then /aa debug copy.")
+end
+
+-- /aa debug batch -- one summary request for up to 100 bag items, as the bag scan sends it.
+-- Compare the rows with /aa debug query <itemID> to see what minPrice and totalQuantity mean.
+local function batchCmd()
+    if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
+        AA.Print("Open the Auction House first.")
+        return
+    end
+    if AA.Scanner.IsBusy() then AA.Print("Wait for the running scan to finish first.") return end
+    startEvents()
+    local keys, seen = {}, {}
+    eachBagItem(500, function(_, _, info)
+        local id = C.SafeNumber(info.itemID)
+        if #keys < 100 and id and not seen[id] and not info.isBound then
+            seen[id] = true
+            keys[#keys + 1] = makeKey(id)
+            log("  asking for itemID=%s %s", tostring(id), tostring(info.itemName))
+        end
+    end)
+    if #keys == 0 then AA.Print("No tradable items in your bags.") return end
+    local ok, err = C.Call("C_AuctionHouse.SearchForItemKeys", keys, {})
+    log("[%.1f] SearchForItemKeys(%d keys) -> ok=%s %s", GetTime(), #keys, tostring(ok), ok and "" or tostring(err))
+    AA.Print("Batch query sent. Wait a moment, then /aa debug copy.")
 end
 
 -- /aa debug deposit -- read the AH's real deposit for up to 10 tradable bag items, all three
@@ -432,6 +471,8 @@ function D.Command(rest)
         AA.Print("Event logging " .. (arg:lower() == "off" and "off" or "on") .. ".")
     elseif sub == "query" then
         queryCmd(arg)
+    elseif sub == "batch" then
+        batchCmd()
     elseif sub == "replicate" then
         replicateCmd()
     elseif sub == "deposit" then
@@ -440,6 +481,6 @@ function D.Command(rest)
         wipe(lines)
         AA.Print("Debug log cleared.")
     else
-        AA.Print("/aa debug [run | copy | events [off] | query [itemID] | replicate | deposit | clear]")
+        AA.Print("/aa debug [run | copy | events [off] | query [itemID] | batch | replicate | deposit | clear]")
     end
 end

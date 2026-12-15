@@ -2,7 +2,8 @@ local ADDON, AA = ...
 
 -- Auction house scanning. Two paths, both read-only:
 --   Full   : ReplicateItems -> whole-AH snapshot, processed in chunks across frames.
---   Bags   : targeted SendSearchQuery for each distinct sellable bag item, throttle-paced.
+--   Bags   : one SearchForItemKeys summary to see which bag items changed, then a targeted
+--            SendSearchQuery for each of those, throttle-paced (the server allows ~100 a minute).
 -- Prices are folded into unit-weighted accumulators and stored via Prices.Store.
 
 local C, P = AA.Compat, AA.Prices
@@ -11,6 +12,9 @@ AA.Scanner = S
 
 local CHUNK = 2000          -- replicate rows processed per frame
 local QUERY_TIMEOUT = 6     -- seconds to wait for one targeted query before skipping it
+local SUMMARY_MAX = 100     -- items per summary request (asking for more can disconnect)
+local SUMMARY_TIMEOUT = 4   -- seconds to wait for a summary before looking items up one by one
+local DETAIL_MAX_AGE = 86400   -- an unchanged summary vouches for a detailed lookup this long
 
 S.ahOpen = false
 S.neutral = false   -- the open AH is a neutral (goblin) one: Gadgetzan, Booty Bay, Everlook
@@ -58,6 +62,7 @@ function S.ProgressInfo(st)
         local frac = (st.total and st.total > 0) and (st.done or 0) / st.total or 0
         return ("Reading auctions... %d%%"):format(math.floor(frac * 100)), frac
     end
+    if st.phase == "summary" then return "Checking bag items for price changes...", nil end
     local total = st.total or 0
     local frac = total > 0 and (st.done or 0) / total or 0
     return ("Pricing bag items... %d/%d"):format(st.done or 0, total), frac
@@ -96,15 +101,23 @@ end
 -- Full scan (replicate)
 ---------------------------------------------------------------------------
 
+-- Entries priced at a neutral AH must not count as fresh at the faction AH.
+local function tagNeutral(e)
+    if e and S.neutral then e.neutral = true end
+    return e
+end
+
 local function finishFull(st)
     local db, rk, now = AA.db, AA.RealmKey(), time()
     local stored = 0
     for itemID, acc in pairs(st.acc) do
-        if P.Store(db, rk, itemID, acc:Result(), now, "scan", AA.settings) then stored = stored + 1 end
+        if tagNeutral(P.Store(db, rk, itemID, acc:Result(), now, "scan", AA.settings)) then stored = stored + 1 end
     end
     -- Bag items that appear nowhere in the scan really have no listings.
     for _, e in ipairs(AA.Bags.Enumerate()) do
-        if not st.acc[e.itemID] and not e.bound then P.StoreNone(db, rk, e.itemID, now, "scan") end
+        if not st.acc[e.itemID] and not e.bound then
+            tagNeutral(P.StoreNone(db, rk, e.itemID, now, "scan"))
+        end
     end
     finish("full", stored)
 end
@@ -225,18 +238,167 @@ local function makeKey(itemID)
     return { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
 end
 
-local function store(itemID, acc)
-    local db, rk, now = AA.db, AA.RealmKey(), time()
-    local result = acc:Result()
-    if result then
-        P.Store(db, rk, itemID, result, now, "search", AA.settings)
-        return true
-    end
-    P.StoreNone(db, rk, itemID, now, "search")
-    return false
+local sendSummary, sendNext
+
+-- True if the client can send another AH request right now.
+local function systemReady()
+    local ok, ready = C.Call("C_AuctionHouse.IsThrottledMessageSystemReady")
+    return not ok or (ready and true or false)
 end
 
-local function sendNext()
+local function sendRequest(st)
+    if st.phase == "summary" then sendSummary() else sendNext() end
+end
+
+-- The next request goes out once the answer to the last one is in AND the server's throttle
+-- allows another. These arrive in either order, so both event handlers end up here.
+local function advance(st)
+    if S.state == st and st.got and st.ready and systemReady() then sendRequest(st) end
+end
+
+-- Call right before sending a request. Whatever goes missing (the answer, or the throttle's
+-- "ready"), the scan moves on after `seconds`, so it can never get stuck.
+local function beginRequest(st, seconds, onTimeout)
+    st.got, st.ready = false, false
+    st.token = st.token + 1
+    local token = st.token
+    C_Timer.After(seconds, function()
+        if S.state ~= st or st.token ~= token then return end
+        if onTimeout and not st.got then return onTimeout(st) end
+        st.got = true
+        sendRequest(st)
+    end)
+end
+
+local function store(itemID, acc, sum)
+    local db, rk, now = AA.db, AA.RealmKey(), time()
+    local result = acc:Result()
+    local e
+    if result then
+        e = P.Store(db, rk, itemID, result, now, "search", AA.settings)
+    else
+        e = P.StoreNone(db, rk, itemID, now, "search")
+    end
+    tagNeutral(e)
+    if sum and not S.neutral then e.sumLow, e.sumQty, e.detailT = sum.low, sum.qty, now end
+    return result ~= nil
+end
+
+-- Pure: was this price read recently enough for an automatic scan to skip the item?
+function S.IsFresh(entry, now, seconds)
+    if type(entry) ~= "table" or entry.neutral or not P.IsNum(entry.t) then return false end
+    if not P.IsNum(seconds) or seconds <= 0 then return false end
+    local age = now - entry.t
+    return age >= 0 and age < seconds
+end
+
+---------------------------------------------------------------------------
+-- Summary pass: one request covers up to 100 items (lowest price and quantity only)
+---------------------------------------------------------------------------
+
+-- The summary has no individual listings, so it cannot give a market value. It only says
+-- whether an item changed: it is compared with the summary saved at the item's last detailed
+-- lookup, never with prices from another source. Same summary: the stored price still holds.
+
+-- Pure: browse rows -> { [itemID] = { low, qty } }. Gear can have several rows per item.
+-- Returns nil if a row is not one of the `wanted` items: those are someone else's results
+-- (the player's own search), not the answer to our request.
+function S.ReadSummary(rows, wanted)
+    local sums = {}
+    for _, r in ipairs(rows) do
+        local id = type(r) == "table" and type(r.itemKey) == "table" and C.SafeNumber(r.itemKey.itemID)
+        if not id or not wanted[id] then return nil end
+        local low, qty = C.SafeNumber(r.minPrice), C.SafeNumber(r.totalQuantity)
+        local sum = sums[id]
+        if not sum then sum = { low = low, qty = 0 }; sums[id] = sum end
+        if low and (not sum.low or low < sum.low) then sum.low = low end
+        sum.qty = sum.qty + (qty or 0)
+    end
+    return sums
+end
+
+-- Pure: does the summary match the one saved with the last detailed lookup? Listings in the
+-- middle can change without it showing here, so a detailed lookup is still due once a day.
+function S.Unchanged(entry, sum, now)
+    if type(entry) ~= "table" or not sum or not sum.low or entry.neutral then return false end
+    if not P.IsNum(entry.detailT) then return false end
+    local age = now - entry.detailT
+    return age >= 0 and age < DETAIL_MAX_AGE and entry.sumLow == sum.low and entry.sumQty == sum.qty
+end
+
+-- Record an unchanged item as checked now. Returns true if it has a price.
+local function confirm(itemID, old)
+    local db, rk, now = AA.db, AA.RealmKey(), time()
+    local e
+    if old.market then
+        e = P.Store(db, rk, itemID, old, now, "search", AA.settings)
+    else
+        e = P.StoreNone(db, rk, itemID, now, "search")
+    end
+    e.sumLow, e.sumQty, e.detailT = old.sumLow, old.sumQty, old.detailT
+    return old.market ~= nil
+end
+
+-- Summary pass over (or given up on): look up in detail whatever it did not settle.
+local function endSummary(st)
+    local queue, now = {}, time()
+    for _, id in ipairs(st.queue) do
+        local entry = P.Get(AA.db, AA.RealmKey(), id)
+        if not st.force and S.Unchanged(entry, st.sums[id], now) then
+            if confirm(id, entry) then st.priced = st.priced + 1 end
+        else
+            queue[#queue + 1] = id
+        end
+    end
+    st.queue, st.total, st.idx, st.phase = queue, #queue, 0, "querying"
+    sendNext()
+end
+
+sendSummary = function()
+    local st = S.state
+    if not st or st.kind ~= "bags" then return end
+    update()
+    local keys, wanted = {}, {}
+    while #keys < SUMMARY_MAX and st.sumIdx < #st.queue do
+        st.sumIdx = st.sumIdx + 1
+        local id = st.queue[st.sumIdx]
+        keys[#keys + 1] = makeKey(id)
+        wanted[id] = true
+    end
+    if #keys == 0 then return endSummary(st) end
+    st.wanted = wanted
+    beginRequest(st, SUMMARY_TIMEOUT, endSummary)
+    if not C.Call("C_AuctionHouse.SearchForItemKeys", keys, {}) then return endSummary(st) end
+end
+
+local function onBrowseResults()
+    local st = S.state
+    if not st or st.kind ~= "bags" or st.phase ~= "summary" or st.got then return end
+    local ok, rows = C.Call("C_AuctionHouse.GetBrowseResults")
+    if not ok or type(rows) ~= "table" then return end
+    local sums = S.ReadSummary(rows, st.wanted)
+    if not sums then return end
+    -- A partial list would give wrong quantities; leave those items to the detailed lookup.
+    local okF, full = C.Call("C_AuctionHouse.HasFullBrowseResults")
+    if not okF or full then
+        for id, sum in pairs(sums) do st.sums[id] = sum end
+    end
+    st.got = true
+    advance(st)
+end
+
+local function onBrowseFailure()
+    local st = S.state
+    if not st or st.kind ~= "bags" or st.phase ~= "summary" or st.got then return end
+    st.got = true
+    advance(st)
+end
+
+---------------------------------------------------------------------------
+-- Detailed pass: one request per item
+---------------------------------------------------------------------------
+
+sendNext = function()
     local st = S.state
     if not st or st.kind ~= "bags" then return end
     st.idx = st.idx + 1
@@ -247,24 +409,27 @@ local function sendNext()
         return
     end
     local itemID = st.queue[st.idx]
-    st.current, st.got = itemID, false
-    st.token = st.token + 1
-    local token = st.token
-    local ok = C.Call("C_AuctionHouse.SendSearchQuery", makeKey(itemID), {}, true)
-    if not ok then st.got = true; return sendNext() end
-    C_Timer.After(QUERY_TIMEOUT, function()
-        if S.state == st and st.token == token and not st.got then
-            st.got = true
-            sendNext()
-        end
-    end)
+    st.current = itemID
+    beginRequest(st, QUERY_TIMEOUT)
+    if not C.Call("C_AuctionHouse.SendSearchQuery", makeKey(itemID), {}, true) then return sendNext() end
 end
 
-function S.StartBags()
+-- auto: started by the AH opening, not by the player. Skips items priced in the last
+-- rescanSeconds, and items the summary pass shows as unchanged. A scan the player asks for
+-- looks everything up.
+function S.StartBags(auto)
     if not canStart() then return end
-    local queue, seen = {}, {}
+    local s, now = AA.settings or {}, time()
+    local queue, seen, skipped = {}, {}, 0
     for _, g in ipairs(AA.Bags.Summarize()) do
-        if not seen[g.itemID] then seen[g.itemID] = true; queue[#queue + 1] = g.itemID end
+        if not seen[g.itemID] then
+            seen[g.itemID] = true
+            if auto and S.IsFresh(P.Get(AA.db, AA.RealmKey(), g.itemID), now, s.rescanSeconds) then
+                skipped = skipped + 1
+            else
+                queue[#queue + 1] = g.itemID
+            end
+        end
     end
     -- Enchanting materials, so disenchant estimates have prices (only missing or old ones).
     if AA.Disenchant then
@@ -272,18 +437,26 @@ function S.StartBags()
             if not seen[id] then seen[id] = true; queue[#queue + 1] = id end
         end
     end
-    if #queue == 0 then say("No sellable items in your bags.") return end
-    S.state = { kind = "bags", phase = "querying", queue = queue, idx = 0, done = 0,
-                total = #queue, priced = 0, token = 0, got = true }
-    say(("Scanning %d bag items (about %d seconds). Keep the Auction House open."):format(#queue, math.ceil(#queue * 0.6)))
+    if #queue == 0 then
+        if skipped > 0 then
+            ended(true, ("Bag prices are up to date (%d items)."):format(skipped))
+        else
+            say("No sellable items in your bags.")
+        end
+        return
+    end
+    local summary = s.scanSummary and not S.neutral and C.Resolve("C_AuctionHouse.SearchForItemKeys") ~= nil
+    S.state = { kind = "bags", phase = summary and "summary" or "querying", queue = queue, idx = 0, done = 0,
+                total = #queue, priced = 0, token = 0, got = true, ready = false,
+                force = not auto, sums = {}, sumIdx = 0 }
+    say(("Scanning %d bag items (up to about %d seconds). Keep the Auction House open."):format(#queue, math.ceil(#queue * 0.8)))
     update()
-    local ok, ready = C.Call("C_AuctionHouse.IsThrottledMessageSystemReady")
-    if not ok or ready then sendNext() end   -- otherwise THROTTLED_SYSTEM_READY starts it
+    if systemReady() then sendRequest(S.state) end   -- otherwise THROTTLED_SYSTEM_READY starts it
 end
 
 local function onCommodity(itemID)
     local st = S.state
-    if not st or st.kind ~= "bags" or st.got or st.current ~= itemID then return end
+    if not st or st.kind ~= "bags" or st.phase ~= "querying" or st.got or st.current ~= itemID then return end
     st.got = true
     local acc = P.NewAccumulator(AA.settings)
     local _, n = C.Call("C_AuctionHouse.GetNumCommoditySearchResults", itemID)
@@ -292,7 +465,8 @@ local function onCommodity(itemID)
         local ok, r = C.Call("C_AuctionHouse.GetCommoditySearchResultInfo", itemID, i)
         if ok and type(r) == "table" then acc:Add(C.SafeNumber(r.unitPrice), C.SafeNumber(r.quantity)) end
     end
-    if store(itemID, acc) then st.priced = st.priced + 1 end
+    if store(itemID, acc, st.sums[itemID]) then st.priced = st.priced + 1 end
+    advance(st)
 end
 
 -- Pure: fold one regular-item search row into an accumulator. buyoutAmount is the price of
@@ -308,7 +482,7 @@ end
 local function onItemResults(itemKey)
     local st = S.state
     local itemID = type(itemKey) == "table" and C.SafeNumber(itemKey.itemID)
-    if not st or st.kind ~= "bags" or st.got or st.current ~= itemID then return end
+    if not st or st.kind ~= "bags" or st.phase ~= "querying" or st.got or st.current ~= itemID then return end
     st.got = true
     local acc = P.NewAccumulator(AA.settings)
     local _, n = C.Call("C_AuctionHouse.GetNumItemSearchResults", itemKey)
@@ -317,7 +491,8 @@ local function onItemResults(itemKey)
         local ok, r = C.Call("C_AuctionHouse.GetItemSearchResultInfo", itemKey, i)
         if ok then S.AddItemRow(acc, r) end
     end
-    if store(itemID, acc) then st.priced = st.priced + 1 end
+    if store(itemID, acc, st.sums[itemID]) then st.priced = st.priced + 1 end
+    advance(st)
 end
 
 ---------------------------------------------------------------------------
@@ -329,7 +504,8 @@ if CreateFrame then
     for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "REPLICATE_ITEM_LIST_UPDATE",
         "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
         "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED",
-        "AUCTION_HOUSE_THROTTLED_MESSAGE_QUEUED" }) do
+        "AUCTION_HOUSE_THROTTLED_MESSAGE_QUEUED",
+        "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_FAILURE" }) do
         pcall(f.RegisterEvent, f, e)
     end
     f:SetScript("OnEvent", function(_, event, arg1)
@@ -344,7 +520,7 @@ if CreateFrame then
                     if AA.Onboarding and AA.Onboarding.WantsFullScan(AA.db) then
                         AA.Onboarding.AskFullScan()      -- first-run: offer a full scan instead
                     elseif AA.settings and AA.settings.autoScan then
-                        if AA.settings.scanScope == "full" then S.StartFull() else S.StartBags() end
+                        if AA.settings.scanScope == "full" then S.StartFull() else S.StartBags(true) end
                     end
                 end)
             elseif event == "AUCTION_HOUSE_CLOSED" then
@@ -365,7 +541,14 @@ if CreateFrame then
                 end
             elseif event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
                 local st = S.state
-                if st and st.kind == "bags" and st.got then sendNext() end
+                if st and st.kind == "bags" then
+                    st.ready = true
+                    if st.got then sendRequest(st) end
+                end
+            elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then
+                onBrowseResults()
+            elseif event == "AUCTION_HOUSE_BROWSE_FAILURE" then
+                onBrowseFailure()
             end
         end)
         if not ok and AA.settings and AA.settings.debug then AA.Print("Scanner error: " .. tostring(err)) end

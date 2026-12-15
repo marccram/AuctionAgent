@@ -75,6 +75,11 @@ O.SCHEMA = {
       tip = "What an automatic scan does when it runs.",
       choices = choices({ "bags", "Bag items only" }, { "full", "Whole auction house" }) },
 
+    { key = "rescanSeconds", type = "number", scale = 1 / 60, hint = "minutes (0 = always scan)", min = 0, max = 86400,
+      label = "Skip items priced in the last",
+      tip = "Automatic bag scans leave out items whose price is newer than this, so reopening the Auction House is quick. The scan button and /aa scan bags always look everything up." },
+    { key = "scanSummary", type = "bool", label = "Check all bag items at once first",
+      tip = "Before looking items up one by one, ask for the lowest price and quantity of all of them in one request. Automatic scans then skip items that did not change. The Buy tab may briefly list your bag items." },
     { key = "scanBarPosition", type = "choice", label = "Scan progress bar position",
       tip = "Where the progress bar sits while a scan runs: above the Auction House window, over its middle, or below it (where it can cover other addons' tabs).",
       choices = choices({ "top", "Above the window" }, { "center", "Middle of the window" }, { "bottom", "Below the window" }) },

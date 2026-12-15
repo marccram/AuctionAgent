@@ -43,6 +43,7 @@ K.REQUIRED_APIS = {
 -- Used when present (or not used yet); absent on this client when the addon was written.
 -- A change either way is worth knowing about (the addon may want to switch to it).
 K.OPTIONAL_APIS = {
+    "C_AuctionHouse.SearchForItemKeys", "C_AuctionHouse.GetBrowseResults", "C_AuctionHouse.HasFullBrowseResults",
     "C_Item.GetItemSellPrice", "C_AuctionHouse.GetAuctionHouseDuration", "GetItemInfo",
     "Enum.TooltipDataLineType.SellPrice",
     "C_Item.GetItemNameByID",
@@ -57,6 +58,7 @@ K.EVENTS = {
     "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
     "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED",
     "AUCTION_HOUSE_THROTTLED_MESSAGE_QUEUED",
+    "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_FAILURE",
     "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_POST_ERROR",
 }
 
