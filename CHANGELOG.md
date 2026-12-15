@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 - **Faster bag scans when the Auction House opens.** Items priced in the last 15 minutes are skipped (new option, Scanning > "Skip items priced in the last"), so reopening the AH is quick. For the rest, one request checks all of them at once, and only items whose lowest price or quantity changed are looked up one by one (option "Check all bag items at once first"). Every item still gets a full lookup at least once a day. The scan button and `/aa scan bags` always look everything up.
 - **Fixed bag scans that stopped partway.** When the server's answer came later than its "ready for the next request" signal, the scan waited forever, until the AH was closed.
