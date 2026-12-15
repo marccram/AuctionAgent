@@ -42,7 +42,7 @@ if not CreateFrame then return end
 
 local function bagScanFallback()
     if AA.settings and AA.settings.autoScan and AA.Scanner.ahOpen then
-        if AA.settings.scanScope == "full" then AA.Scanner.StartFull() else AA.Scanner.StartBags() end
+        if AA.settings.scanScope == "full" then AA.Scanner.StartFull() else AA.Scanner.StartBags(true) end
     end
 end
 

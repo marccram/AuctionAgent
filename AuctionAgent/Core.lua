@@ -34,6 +34,8 @@ AA.DEFAULTS = copyDefaults(AA.Prices.DEFAULTS, {
     duration = 8,             -- hours (2/8/24)
     autoScan = true,
     scanScope = "bags",       -- "bags" | "full"
+    rescanSeconds = 900,      -- automatic bag scans skip items priced this recently (0 = skip none)
+    scanSummary = true,       -- bag scans first ask for all items at once, to see which changed
     scanBarPosition = "top",  -- "top" | "center" | "bottom" (relative to the AH window)
     tooltipMode = "full",     -- "full" | "compact" | "off"
     autoCompact = true,       -- compact tooltip only for items Auctionator already prices

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Faster bag scans when the Auction House opens.** Items priced in the last 15 minutes are skipped (new option, Scanning > "Skip items priced in the last"), so reopening the AH is quick. For the rest, one request checks all of them at once, and only items whose lowest price or quantity changed are looked up one by one (option "Check all bag items at once first"). Every item still gets a full lookup at least once a day. The scan button and `/aa scan bags` always look everything up.
+- **Fixed bag scans that stopped partway.** When the server's answer came later than its "ready for the next request" signal, the scan waited forever, until the AH was closed.
+- `/aa debug batch` shows what the all-at-once request returns.
+
 ## 1.1.3
 
 - **Fixed "Could not post ...: item not in bags"** for items that were in your bags. Posting skipped any stack that was locked (in the Auction House's own sell slot, on your cursor, or still being posted), and said "not in bags" when that was the only stack. It now posts from an unlocked stack when there is one, puts the item back from your cursor, and otherwise says the item is locked and what to do. A locked stack also no longer hides the item from the Sell Panel for a moment.

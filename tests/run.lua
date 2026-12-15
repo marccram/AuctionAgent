@@ -54,6 +54,7 @@ dofile("tests/test_alerts.lua")
 dofile("tests/test_options.lua")
 dofile("tests/test_onboarding.lua")
 dofile("tests/test_scanner.lua")
+dofile("tests/test_bagscan.lua")
 dofile("tests/test_check.lua")
 dofile("tests/test_disenchant.lua")
 
