@@ -4,6 +4,7 @@
 
 - **Faster bag scans when the Auction House opens.** Items priced in the last 15 minutes are skipped (new option, Scanning > "Skip items priced in the last"), so reopening the AH is quick. For the rest, one request checks all of them at once, and only items whose lowest price or quantity changed are looked up one by one (option "Check all bag items at once first"). Every item still gets a full lookup at least once a day. The scan button and `/aa scan bags` always look everything up.
 - **Fixed bag scans that stopped partway.** When the server's answer came later than its "ready for the next request" signal, the scan waited forever, until the AH was closed.
+- **Auto-mark rules are on by default** for new installs: greys get a `V*` mark and newly looted items worth auctioning get `AH*`. Marks are only labels; nothing sells or posts until you click. If you already use AuctionAgent your current setting is kept (options, Marks section).
 - `/aa debug batch` shows what the all-at-once request returns.
 
 ## 1.1.3

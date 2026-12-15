@@ -193,8 +193,8 @@ function Ob.ShowWelcome()
     end
     frame.markText:SetText(("|cffffd100%s|r on an item in your bags cycles its mark.\n\n"
         .. "|cffffd100AH|r (gold): auction it\n|cff4dff4dV|r (green): vendor it\nThird click: clear\n\n"
-        .. "Settings can also auto-mark greys and items worth auctioning (shown as |cff4dff4dV*|r and "
-        .. "|cffffd100AH*|r). Your own clicks always win.")
+        .. "By default, greys and new items worth auctioning are marked for you (shown as |cff4dff4dV*|r and "
+        .. "|cffffd100AH*|r); nothing sells or posts until you click. Your own marks always win.")
         :format(Ob.MarkHint(AA.settings)))
     pcall(fit)
     frame:Show()
